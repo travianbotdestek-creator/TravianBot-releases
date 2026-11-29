@@ -1,0 +1,2127 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src https://smsvzsbxsorogipyoivs.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none';"
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+    <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+    <meta name="theme-color" content="#f7f3ec" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#16191f" media="(prefers-color-scheme: dark)" />
+    <title>TravianBot Uzaktan Kontrol</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #f7f3ec;
+        --surface: #ffffff;
+        --surface-2: #f3eee6;
+        --line: #e6dfd4;
+        --text: #1f1b16;
+        --muted: #6f665b;
+        --primary: #c97418;
+        --primary-press: #ad6212;
+        --on-primary: #ffffff;
+        --ok: #1f8a4c;
+        --ok-bg: #e3f4ea;
+        --info: #2a6fb0;
+        --info-bg: #e4eff9;
+        --warn: #9a6a00;
+        --warn-bg: #fbf0d3;
+        --danger: #c0392b;
+        --danger-bg: #fbe6e3;
+        --neutral-bg: #eee8de;
+        --shadow: 0 1px 2px rgba(43, 32, 18, 0.05), 0 6px 20px rgba(43, 32, 18, 0.06);
+        --radius: 16px;
+        font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        font-size: 16px;
+        line-height: 1.4;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #16191f;
+          --surface: #1f232b;
+          --surface-2: #272c36;
+          --line: #323845;
+          --text: #eef0f4;
+          --muted: #9aa3b2;
+          --primary: #e08a2c;
+          --primary-press: #c97418;
+          --on-primary: #1b1206;
+          --ok: #4cc27f;
+          --ok-bg: #173526;
+          --info: #6fb1ec;
+          --info-bg: #1a2f44;
+          --warn: #e3b545;
+          --warn-bg: #3a2f12;
+          --danger: #f0776a;
+          --danger-bg: #40201c;
+          --neutral-bg: #2c323d;
+          --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.25);
+        }
+      }
+      * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+      [hidden] { display: none !important; }
+      html { background: var(--bg); }
+      body { margin: 0; background: var(--bg); color: var(--text); min-height: 100vh; min-height: 100dvh; }
+      body.locked { overflow: hidden; }
+      button, input, select, textarea { font: inherit; color: inherit; }
+      button { cursor: pointer; }
+      svg { width: 20px; height: 20px; display: block; flex: none; }
+
+      /* Üst çubuk */
+      .topbar {
+        position: sticky; top: 0; z-index: 10;
+        display: flex; align-items: center; gap: 12px;
+        padding: calc(10px + env(safe-area-inset-top)) 16px 10px;
+        background: color-mix(in srgb, var(--bg) 88%, transparent);
+        backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+        border-bottom: 1px solid var(--line);
+      }
+      .topbar img { width: 36px; height: 36px; border-radius: 10px; }
+      .topbar .titles { flex: 1; min-width: 0; }
+      .topbar h1 { margin: 0; font-size: 17px; font-weight: 700; }
+      .topbar .sub { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .icon-btn {
+        width: 44px; height: 44px; flex: none; display: grid; place-items: center;
+        border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--text);
+      }
+      .icon-btn:active { background: var(--surface-2); }
+      .spin svg { animation: spin 0.9s linear infinite; }
+      @keyframes spin { to { transform: rotate(360deg); } }
+
+      main { max-width: 720px; margin: 0 auto; padding: 16px 16px calc(40px + env(safe-area-inset-bottom)); }
+
+      /* Kartlar */
+      .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+      .stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+
+      /* Butonlar */
+      .btn {
+        display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+        min-height: 46px; padding: 0 18px; border-radius: 12px; border: 1px solid transparent;
+        font-weight: 650; font-size: 15px; background: var(--primary); color: var(--on-primary);
+      }
+      .btn:active { background: var(--primary-press); }
+      .btn.block { width: 100%; }
+      .btn.small { min-height: 40px; padding: 0 14px; font-size: 14px; }
+      .btn.ghost { background: var(--surface); color: var(--text); border-color: var(--line); }
+      .btn.ghost:active { background: var(--surface-2); }
+      .btn.danger { background: var(--danger); color: #fff; }
+      .btn.danger-ghost { background: var(--surface); color: var(--danger); border-color: color-mix(in srgb, var(--danger) 40%, var(--line)); }
+      .btn.danger-ghost:active { background: var(--danger-bg); }
+      .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+      /* Rozetler */
+      .badge {
+        display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px;
+        font-size: 13px; font-weight: 650; background: var(--neutral-bg); color: var(--muted); white-space: nowrap;
+      }
+      .badge::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+      .badge.ok { background: var(--ok-bg); color: var(--ok); }
+      .badge.info { background: var(--info-bg); color: var(--info); }
+      .badge.warn { background: var(--warn-bg); color: var(--warn); }
+      .badge.danger { background: var(--danger-bg); color: var(--danger); }
+      .badge.pulse::before { animation: pulse 1.2s ease-in-out infinite; }
+      @keyframes pulse { 50% { opacity: 0.25; } }
+      .chip {
+        display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 8px;
+        background: var(--surface-2); color: var(--muted); font-size: 13px; white-space: nowrap;
+      }
+      .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+
+      /* Uyarı şeritleri */
+      .notice { display: flex; gap: 10px; padding: 12px 14px; border-radius: 12px; font-size: 14px; background: var(--warn-bg); color: var(--warn); }
+      .notice.danger { background: var(--danger-bg); color: var(--danger); }
+      .notice svg { margin-top: 1px; }
+
+      /* Giriş */
+      .login { max-width: 420px; margin: 8vh auto 0; padding: 24px; }
+      .login h2 { margin: 0 0 4px; font-size: 22px; }
+      .login p { margin: 0 0 20px; color: var(--muted); font-size: 15px; }
+      .field { display: grid; gap: 6px; margin-bottom: 14px; }
+      .field > span, .field-label { font-size: 14px; font-weight: 600; }
+      .field small { color: var(--muted); font-size: 13px; }
+      .input, select.input, textarea.input {
+        width: 100%; min-height: 46px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line);
+        background: var(--surface); font-size: 16px; outline: none;
+      }
+      textarea.input { padding: 12px 14px; min-height: 180px; font-size: 14px; resize: vertical; }
+      .input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 22%, transparent); }
+      .input-group { display: flex; gap: 8px; }
+      .input-group .input { flex: 1; min-width: 0; }
+      .input-group select.input { flex: 0 0 110px; }
+      .suffix { align-self: center; color: var(--muted); font-size: 14px; min-width: 34px; }
+      .form-error { margin: 0 0 14px; padding: 10px 12px; border-radius: 10px; background: var(--danger-bg); color: var(--danger); font-size: 14px; }
+
+      /* Cihaz */
+      .device-head { display: flex; align-items: center; gap: 12px; padding: 4px 2px; }
+      .device-head .ico { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: var(--surface); border: 1px solid var(--line); }
+      .device-head .info { flex: 1; min-width: 0; }
+      .device-head strong { font-size: 17px; }
+      .device-head .meta { font-size: 14px; color: var(--muted); }
+      .device-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+      .device-actions .btn { padding: 0 8px; font-size: 14px; white-space: nowrap; }
+      .device + .device { margin-top: 28px; }
+
+      /* Hesap */
+      .account-head { display: flex; align-items: center; gap: 12px; padding: 14px; width: 100%; border: 0; background: none; text-align: left; }
+      .avatar {
+        width: 44px; height: 44px; flex: none; border-radius: 50%; display: grid; place-items: center;
+        background: color-mix(in srgb, var(--primary) 16%, var(--surface)); color: var(--primary); font-weight: 700; font-size: 18px;
+      }
+      .account-head .info { flex: 1; min-width: 0; }
+      .account-head .name { font-weight: 700; font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .account-head .server { font-size: 14px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .account-head .side { display: grid; justify-items: end; gap: 6px; }
+      .chev { color: var(--muted); transition: transform 0.2s; }
+      .open > .account-head .chev { transform: rotate(180deg); }
+      .account-body { padding: 0 14px 14px; display: grid; gap: 12px; }
+      .account-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+      .section-title { display: flex; align-items: center; justify-content: space-between; font-size: 14px; font-weight: 700; color: var(--muted); margin-top: 4px; }
+
+      /* Görev satırı */
+      .tasks { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+      .task { display: flex; align-items: center; gap: 8px; padding-right: 12px; }
+      .task + .task { border-top: 1px solid var(--line); }
+      .task-main { flex: 1; min-width: 0; padding: 12px 4px 12px 14px; border: 0; background: none; text-align: left; display: grid; gap: 6px; }
+      .task-main:active { background: var(--surface-2); }
+      .task-title { font-weight: 650; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+      .task.off .task-title { color: var(--muted); }
+      .sync { font-size: 12px; font-weight: 600; color: var(--info); }
+      .empty { padding: 18px 14px; text-align: center; color: var(--muted); font-size: 14px; }
+
+      /* Anahtar (switch) */
+      .switch {
+        position: relative; width: 52px; height: 32px; flex: none; border-radius: 999px; border: 0; padding: 0;
+        background: var(--line); transition: background 0.18s;
+      }
+      .switch::after {
+        content: ""; position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%;
+        background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3); transition: transform 0.18s;
+      }
+      .switch[aria-checked="true"] { background: var(--ok); }
+      .switch[aria-checked="true"]::after { transform: translateX(20px); }
+      .switch-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 48px; padding: 6px 0; }
+      .switch-row + .switch-row { border-top: 1px solid var(--line); }
+      .switch-row span { font-size: 15px; }
+
+      /* Seçilebilir etiketler (köyler vb.) */
+      .picks { display: flex; flex-wrap: wrap; gap: 8px; }
+      .pick {
+        min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line);
+        background: var(--surface); font-size: 14px; display: inline-flex; align-items: center; gap: 6px;
+      }
+      .pick[aria-pressed="true"] { background: color-mix(in srgb, var(--primary) 14%, var(--surface)); border-color: var(--primary); color: var(--primary); font-weight: 650; }
+      .pick small { color: inherit; opacity: 0.7; }
+
+      /* Alt sayfa (sheet) */
+      .backdrop { position: fixed; inset: 0; z-index: 50; background: rgba(0, 0, 0, 0.45); display: flex; align-items: flex-end; justify-content: center; animation: fade 0.18s; }
+      .sheet {
+        width: 100%; max-width: 560px; max-height: 92dvh; display: flex; flex-direction: column;
+        background: var(--surface); border-radius: 20px 20px 0 0; animation: rise 0.22s ease-out;
+      }
+      @media (min-width: 620px) {
+        .backdrop { align-items: center; padding: 24px; }
+        .sheet { border-radius: 20px; max-height: 86dvh; }
+      }
+      @keyframes fade { from { opacity: 0; } }
+      @keyframes rise { from { transform: translateY(24px); opacity: 0; } }
+      .sheet-head { display: flex; align-items: center; gap: 12px; padding: 16px 16px 12px; border-bottom: 1px solid var(--line); }
+      .sheet-head .titles { flex: 1; min-width: 0; }
+      .sheet-head h3 { margin: 0; font-size: 18px; }
+      .sheet-head .sub { font-size: 14px; color: var(--muted); }
+      .sheet-body { padding: 16px; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+      .sheet-foot { display: flex; gap: 10px; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); }
+      .sheet-foot .grow { flex: 1; }
+      .group-title { font-size: 13px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 8px; }
+      .ro-row { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; font-size: 15px; }
+      .ro-row + .ro-row { border-top: 1px solid var(--line); }
+      .ro-row span:last-child { color: var(--muted); text-align: right; }
+      .hint { font-size: 13px; color: var(--muted); margin-top: 6px; }
+      details summary { cursor: pointer; font-size: 14px; color: var(--muted); padding: 6px 0; }
+      .option { display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); text-align: left; }
+      .option:active { background: var(--surface-2); }
+
+      /* İç içe ayar blokları ve listeler */
+      .subgroup { border: 1px solid var(--line); border-radius: 14px; padding: 12px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; }
+      .subgroup-title { font-size: 15px; font-weight: 700; margin-bottom: 8px; }
+      .subgroup .field { margin-bottom: 10px; }
+      .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 10px; }
+      .list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin-bottom: 10px; }
+      .list-item { border: 1px solid var(--line); border-radius: 12px; padding: 6px; background: var(--surface-2); display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; min-width: 0; }
+      select.input { min-width: 0; max-width: 100%; text-overflow: ellipsis; }
+      .list-head { display: flex; align-items: center; gap: 6px; }
+      .list-label { flex: 1; min-width: 0; min-height: 40px; border: 0; background: none; text-align: left; font-size: 14px; font-weight: 600; padding: 0 6px; }
+      .list-label span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .mini-btn { width: 36px; height: 36px; flex: none; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); display: grid; place-items: center; padding: 0; }
+      .mini-btn svg { width: 16px; height: 16px; }
+      .mini-btn:disabled { opacity: 0.35; }
+      .mini-btn.danger { color: var(--danger); }
+      .item-form { background: var(--surface); border-radius: 10px; padding: 12px 10px 2px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; }
+      .item-form .subgroup { margin-bottom: 10px; }
+      .option .info { flex: 1; }
+      .option strong { display: block; font-size: 15px; }
+      .option small { color: var(--muted); font-size: 13px; }
+
+      /* Bildirim (toast) */
+      .toasts { position: fixed; left: 0; right: 0; top: calc(72px + env(safe-area-inset-top)); z-index: 80; display: grid; gap: 8px; justify-items: center; padding: 0 16px; pointer-events: none; }
+      .toast {
+        max-width: 520px; padding: 12px 16px; border-radius: 14px; font-size: 15px; font-weight: 550;
+        background: #23262d; color: #fff; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.3); animation: rise 0.2s ease-out;
+      }
+      .toast.ok { background: #1c7a44; }
+      .toast.error { background: #b23629; }
+
+      /* Boş durum / iskelet */
+      .welcome { padding: 24px 20px; text-align: center; }
+      .welcome h2 { margin: 0 0 6px; font-size: 19px; }
+      .welcome p { margin: 0 0 16px; color: var(--muted); font-size: 15px; }
+      .steps { text-align: left; display: grid; gap: 10px; margin: 0 0 18px; padding: 0; list-style: none; counter-reset: s; }
+      .steps li { display: flex; gap: 12px; align-items: flex-start; font-size: 15px; counter-increment: s; }
+      .steps li::before {
+        content: counter(s); flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center;
+        background: color-mix(in srgb, var(--primary) 16%, var(--surface)); color: var(--primary); font-weight: 700; font-size: 14px;
+      }
+      .skeleton { height: 96px; border-radius: var(--radius); background: linear-gradient(90deg, var(--surface) 25%, var(--surface-2) 50%, var(--surface) 75%); background-size: 200% 100%; animation: shimmer 1.3s infinite; }
+      @keyframes shimmer { to { background-position: -200% 0; } }
+      @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+    </style>
+  </head>
+  <body>
+    <div class="topbar">
+      <img src="icon-192.png" alt="" />
+      <div class="titles">
+        <h1>TravianBot</h1>
+        <div class="sub" id="sessionLabel">Uzaktan kontrol</div>
+      </div>
+      <button class="icon-btn" id="refreshButton" aria-label="Yenile" hidden></button>
+      <button class="icon-btn" id="logoutButton" aria-label="Çıkış yap" hidden></button>
+    </div>
+
+    <main>
+      <section class="card login" id="loginView" hidden>
+        <h2>Giriş yap</h2>
+        <p>Bilgisayardaki TravianBot hesabınla giriş yap.</p>
+        <div class="form-error" id="loginError" hidden></div>
+        <label class="field">
+          <span>E-posta</span>
+          <input class="input" id="emailInput" type="email" autocomplete="email" inputmode="email" autocapitalize="none" />
+        </label>
+        <label class="field">
+          <span>Şifre</span>
+          <input class="input" id="passwordInput" type="password" autocomplete="current-password" />
+        </label>
+        <button class="btn block" id="loginButton">Giriş yap</button>
+      </section>
+
+      <section id="appView" hidden>
+        <div class="notice danger" id="connectionNotice" hidden style="margin-bottom: 12px"></div>
+        <div id="deviceList"></div>
+      </section>
+    </main>
+
+    <div class="toasts" id="toasts" aria-live="polite"></div>
+
+    <script>
+      // Supabase (2026-11-07'ye kadar Firebase). Publishable key gizli DEĞİLDİR;
+      // yetki RLS + SQL RPC içindeki auth.uid() kontrolü ile sağlanır.
+      // shared/backendConfig.ts ile aynı değerler olmalıdır.
+      const SUPABASE_URL = "https://smsvzsbxsorogipyoivs.supabase.co";
+      const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_mSuUDrJ3nCsI2M2MbkxD5w_qlin_Jv9";
+      const AUTH_BASE = `${SUPABASE_URL}/auth/v1`;
+      const RPC_BASE = `${SUPABASE_URL}/rest/v1/rpc`;
+      const params = new URLSearchParams(location.search);
+      // Telegram Mini App (botun "Panel" butonu): Telegram imzalı kullanıcı verisini adresin hash
+      // kısmına koyar (#tgWebAppData=...). Sunucu bunu bot token'ıyla doğrulayıp oturum açar ve
+      // telefonu bilgisayarlarla eşleştirir; Telegram'da giriş/QR sorulmaz. Script yüklenmez (CSP).
+      const TELEGRAM_INIT_DATA = new URLSearchParams(location.hash.slice(1)).get("tgWebAppData") || "";
+
+      const REFRESH_MS = 15_000; // Masaüstü de 15 sn'de bir durum gönderir.
+      const PENDING_MS = 45_000; // Komutun bilgisayarda uygulanıp panele yansıması için azami bekleme.
+      const ONLINE_MS = 90_000;
+
+      const store = {
+        get(key) {
+          try { return localStorage.getItem(`travianbotRemote.${key}`) || ""; } catch { return ""; }
+        },
+        set(key, value) {
+          try { localStorage.setItem(`travianbotRemote.${key}`, value); } catch {}
+        },
+        remove(key) {
+          try { localStorage.removeItem(`travianbotRemote.${key}`); } catch {}
+        },
+      };
+
+      const state = {
+        accessToken: store.get("accessToken"),
+        refreshToken: store.get("refreshToken"),
+        expiresAt: Number(store.get("expiresAt") || 0),
+        email: store.get("email"),
+        phoneDeviceId: readPhoneDeviceId(),
+        pairToken: params.get("pairToken") || "",
+        devices: [],
+        loaded: false,
+        loading: false,
+        expanded: readJson(store.get("expanded")),
+      };
+      // Eski (Firebase) oturum anahtarlarını temizle.
+      store.remove("idToken");
+      store.remove("apiBase");
+
+      // Gönderilmiş ama bilgisayarın henüz uygulamadığı değişiklikler. Panel bunları
+      // sunucudan gelen durumun üzerine bindirir; böylece anahtar geri zıplamaz.
+      const pending = { tasks: new Map(), accounts: new Map(), added: new Map() };
+
+      const $ = (id) => document.getElementById(id);
+
+      function readJson(text) {
+        try {
+          const value = JSON.parse(text || "{}");
+          return value && typeof value === "object" ? value : {};
+        } catch {
+          return {};
+        }
+      }
+
+      function readPhoneDeviceId() {
+        const existing = store.get("phoneDeviceId");
+        if (existing) return existing;
+        const bytes = new Uint8Array(16);
+        crypto.getRandomValues(bytes);
+        const id = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+        store.set("phoneDeviceId", id);
+        return id;
+      }
+
+      // ---------- Sözlükler ----------
+
+      const TASK_LABELS = {
+        travcoScan: "İnaktif Köy Tarama",
+        oasisFinder: "Vaha Bulucu",
+        sequentialAttack: "Sıralı Saldırı",
+        troopTraining: "Asker Eğitimi",
+        festival: "Festival",
+        resourceProduction: "Hammadde Üretimi",
+        buildVillage: "Köy İnşa",
+        upgradeBuilding: "Hammadde Yükseltme",
+        armorUpgrade: "Zırh Yükseltme",
+        sendRaid: "Yağma Listesi",
+        buildBuilding: "Bina İnşa ve Seviye",
+        heroAdventure: "Kahraman Macera",
+        aiCompleteTravianTasks: "Yapay Zeka ile Ödevler",
+        travcoToolsConnect: "TravcoTools Bağlantısı",
+        gettertoolsConnect: "Gettertools Bağlantısı",
+        settlementPlanner: "2. Köy Planı",
+        tradeRoute: "Ticaret Rotası",
+        npcTrade: "NPC Takası",
+      };
+      const taskLabel = (type) => TASK_LABELS[type] || humanize(type);
+
+      // Telefon panelinden eklenebilen görevler. Yeni görev, aşağıdaki varsayılan
+      // ayarlarla düzenleyicide açılır; zorunlu alanlar (kaynak köy, inşa/eğitim
+      // sırası) orada doldurulur. Şifre gerektiren bağlantı görevleri güvenlik
+      // nedeniyle yalnızca masaüstünden eklenir.
+      const ADD_TASKS = [
+        ["buildBuilding", "Köy binalarını sırayla kurar ve yükseltir"],
+        ["upgradeBuilding", "Hammadde alanlarını sırayla yükseltir"],
+        ["troopTraining", "Kışla, ahır ve atölyede asker basar"],
+        ["sendRaid", "Yağma listelerini belirli aralıklarla gönderir"],
+        ["oasisFinder", "Hayvanlı vahaları bulur, isteğe bağlı yağmalar"],
+        ["sequentialAttack", "Bir hedefe art arda dalgalar gönderir"],
+        ["tradeRoute", "Köyler arasında düzenli hammadde taşır"],
+        ["npcTrade", "Tahıl azalınca veya depo dolunca NPC takası yapar"],
+        ["festival", "Belediyede festival düzenler"],
+        ["heroAdventure", "Kahramanı maceralara gönderir"],
+        ["travcoScan", "İnaktif köyleri bulup yağma listesine ekler"],
+        ["settlementPlanner", "Yeni köy kurmak için planı yürütür"],
+        ["aiCompleteTravianTasks", "Oyun içi ödevleri yapay zeka ile tamamlar"],
+      ];
+
+      // 2. Köy Planı şimdilik inaktif: yalnızca bu hesaplar görür (shared/types.ts ile aynı liste).
+      const SETTLEMENT_PLANNER_ALLOWED_EMAILS = new Set(["elmatadordelmar35@gmail.com", "yunusemreolgun.yeo@gmail.com", "alperen.bayirol@gmail.com"]);
+      function taskTypeVisible(type) {
+        if (type !== "settlementPlanner") return true;
+        return SETTLEMENT_PLANNER_ALLOWED_EMAILS.has(String(state.email || "").trim().toLowerCase());
+      }
+
+      // Köy listesi yerine kendi köy alanı (kaynak köy, rotalar) olan görevler.
+      const NO_VILLAGE_ORDER = new Set(["sequentialAttack", "oasisFinder", "settlementPlanner", "tradeRoute", "travcoToolsConnect", "gettertoolsConnect"]);
+      const VILLAGE_HINTS = {
+        npcTrade: "NPC takası (altın) yalnızca seçili köylerde yapılır.",
+        buildBuilding: "Görev yalnızca seçili köylerde çalışır; sıradaki her bina kendi köyünde kurulur.",
+      };
+
+      // Masaüstündeki şemaların varsayılanları (shared/types.ts). Şema değişirse güncellenmeli.
+      const DEFAULT_CONFIGS = {"upgradeBuilding":{"strategy":"lowest_first","resourceTypes":["wood","clay","iron","crop"],"maxLevel":10,"minResourceBuffer":0,"intervalSeconds":300,"adMode":"never","adWaitTimeoutSeconds":180,"adFallbackToPlain":true,"topUpFromHero":false,"instantFinishWithGold":false,"instantFinishMinHours":2,"instantFinishOnDuration":true,"instantFinishWhenMultiple":false,"goldVillageIds":[]},"sendRaid":{"intervalsByVillage":{},"intervalsByFarmList":{},"skipLossTargetsByVillage":{}},"festival":{"festivalTypesByVillage":{},"intervalSeconds":300,"retryOnceOnUnavailable":true,"topUpFromHero":false},"travcoScan":{"centerX":0,"centerY":0,"inactiveDays":3,"minDistance":0,"maxDistance":50,"playerPopMin":0,"playerPopMax":9999,"villagePopMin":0,"villagePopMax":9999,"tribes":[],"includeNatars":false,"farmListNamePrefix":"Travco_Inaktif","sourceVillageId":"_","troops":{"t1":1,"t2":0,"t3":0,"t4":0,"t5":0,"t6":0,"t7":0,"t8":0,"t9":0,"t10":0,"t11":0},"intervalSeconds":86400},"heroAdventure":{"includeDifficultAdventures":false,"watchAdForDuration":false,"watchAdForDifficulty":false,"healing":{"enabled":false,"healBelowPct":50,"healToPct":90,"keepOintments":20,"minHealthToSend":0}},"aiCompleteTravianTasks":{"useGeminiVision":true,"scanAllPages":true,"minConfidence":1,"maxActionsPerRun":1,"intervalSeconds":300,"claimRewards":true},"npcTrade":{"intervalMinutes":15,"cropTriggerEnabled":true,"cropHoursLeft":2,"overflowTriggerEnabled":true,"overflowPct":90,"ratio":{"wood":25,"clay":25,"iron":25,"crop":25},"minMoveAmount":1000,"villageCooldownMinutes":60,"dailyLimit":10},"tradeRoute":{"routes":[]},"oasisFinder":{"sourceVillageId":"_","radius":25,"minTotalAnimals":0,"maxTotalAnimals":99999,"onlyWithBonus":false,"intervalSeconds":21600,"attackMode":"off","attackEventType":"4","troops":{"t1":0,"t2":0,"t3":0,"t4":0,"t5":0,"t6":0,"t7":0,"t8":0,"t9":0,"t10":0,"t11":0},"maxAttacksPerRun":5,"attackCooldownHours":24,"farmListName":"Vahalar","autoAddToFarmList":true,"heroAdventurePriority":false,"heroSimEnabled":false,"heroSimMaxTroopLossPct":0,"heroSimMaxHeroDamage":15,"heroSimMinHeroHealthAfter":30,"heroSimTargetOrder":"nearest","heroSimUpgrades":[0,0,0,0,0,0,0,0,0,0],"heroHealing":{"enabled":false,"healBelowPct":50,"healToPct":90,"keepOintments":20,"minHealthToSend":0}},"settlementPlanner":{"sourceVillageId":"_","mode":"balanced_hybrid","targetPreference":"nearest","maxDistance":20,"useFestivalForCp":true,"useRaidFunding":true,"useNpc":false,"topUpFromHero":false,"instantFinishWithGold":false,"instantFinishMinHours":2,"intervalSeconds":300},"sequentialAttack":{"sourceVillageId":"_","targetX":0,"targetY":0,"eventType":"4","launchMode":"automatic","targetArrivalTime":"","departureAtMs":0,"plannedArrivalAtMs":0,"gettertoolsPlanId":"","waveCount":21,"maxWavesPerTab":8,"troops":{"t1":0,"t2":0,"t3":0,"t4":0,"t5":0,"t6":0,"t7":0,"t8":0,"t9":0,"t10":0,"t11":0},"scoutTarget":"","catapultTarget1":"","catapultTarget2":"","delaySeconds":0,"intervalSeconds":86400},"buildBuilding":{"buildingQueue":[],"useAdBoost":false,"useGeminiVision":false,"topUpFromHero":false,"instantFinishWithGold":false,"instantFinishMinHours":2,"instantFinishOnDuration":true,"instantFinishWhenMultiple":false,"goldVillageIds":[]},"troopTraining":{"queue":[],"useNpc":false,"goldVillageIds":[],"reserveResourcePercent":40,"intervalSeconds":300,"topUpFromHero":false,"maxQueueEnabled":false,"maxQueueMinutes":120,"cropGuardEnabled":false,"minFreeCrop":0,"activeHoursEnabled":false,"activeStartHour":8,"activeEndHour":23}};
+      const ROUTE_TEMPLATE = {"id":"","enabled":true,"name":"","sourceVillageIds":[],"targetKind":"own","targetX":0,"targetY":0,"amountMode":"surplus","resources":{"wood":true,"clay":true,"iron":true,"crop":true},"fixedAmounts":{"wood":0,"clay":0,"iron":0,"crop":0},"ratio":{"wood":25,"clay":25,"iron":25,"crop":25},"reserveMode":"percent","reserve":{"wood":10,"clay":10,"iron":10,"crop":20},"targetFillPct":90,"intervalValue":30,"intervalUnit":"minutes","jitterPct":10,"stopMode":"never","stopCount":10,"keepMerchants":0,"minMerchantFillPct":50};
+
+      // ---------- Oyun katalogları (shared/types.ts ile aynı) ----------
+
+      const RESOURCE_LABELS = { wood: "Odun", clay: "Tuğla", iron: "Demir", crop: "Tahıl" };
+      const TROOPS_BY_TRIBE = {
+        roman: { names: ["Lejyoner", "Pretoryan", "Emperyan", "Equites Legati", "Equites İmperatoris", "Equites Caesaris", "Şahmerdan", "Ateş Mancınığı"], groups: { infantry: [1, 2, 3], cavalry: [4, 5, 6], siege: [7, 8] } },
+        teuton: { names: ["Tokmak Sallayan", "Mızraklı", "Balta Sallayan", "Casus", "Paladin", "Toyton", "Koçbaşı", "Mancınık"], groups: { infantry: [1, 2, 3, 4], cavalry: [5, 6], siege: [7, 8] } },
+        gaul: { names: ["Phalanx", "Kılıçlı", "Kâşif", "Toytatın Şimşeği", "Druyid", "Heduan", "Koçbaşı", "Trebüşe"], groups: { infantry: [1, 2], cavalry: [3, 4, 5, 6], siege: [7, 8] } },
+        egyptian: { names: ["Köle Milis", "Kül Bekçisi", "Kopeş Savaşçısı", "Sopdu Kâşifi", "Anhur Bekçisi", "Savaş Arabalı", "Reşef Koçbaşı", "Taş Mancınığı"], groups: { infantry: [1, 2, 3], cavalry: [4, 5, 6], siege: [7, 8] } },
+        hun: { names: ["Paralı Asker", "Okçu", "Gözcü", "Bozkır Atlısı", "Nişancı", "Akasir Atlısı", "Koçbaşı", "Mancınık"], groups: { infantry: [1, 2], cavalry: [3, 4, 5, 6], siege: [7, 8] } },
+        spartan: { names: ["Hoplit", "Sentinel", "Kalkanlı", "Çift Bıçaklı Lupus", "Elpida Atlısı", "Korintli Öğütücü", "Koçbaşı", "Balista"], groups: { infantry: [1, 2, 3, 4], cavalry: [5, 6], siege: [7, 8] } },
+        viking: { names: ["Thrall", "Kalkan Hizmetkârı", "Berserker", "Heimdall'ın Gözü", "Huskarl Süvarisi", "Valkür'ün Lütfu", "Koçbaşı", "Mancınık"], groups: { infantry: [1, 2, 3, 4], cavalry: [5, 6], siege: [7, 8] } },
+      };
+      const TRAINING_BUILDINGS = [
+        { type: "barracks", gid: 19, name: "Kışla", group: "infantry" },
+        { type: "great_barracks", gid: 29, name: "Büyük Kışla", group: "infantry" },
+        { type: "stable", gid: 20, name: "Ahır", group: "cavalry" },
+        { type: "great_stable", gid: 30, name: "Büyük Ahır", group: "cavalry" },
+        { type: "workshop", gid: 21, name: "Atölye", group: "siege" },
+        { type: "trapper", gid: 36, name: "Tuzakçı", group: "trap", tribe: "gaul" },
+      ];
+      // Köy merkezine kurulabilen binalar [tip, gid, ad].
+      const BUILDINGS = [
+        ["sawmill", 5, "Marangozhane"], ["brickyard", 6, "Tuğlacı"], ["iron_foundry", 7, "Dökümhane"], ["grain_mill", 8, "Değirmen"], ["bakery", 9, "Ekmek Fırını"],
+        ["warehouse", 10, "Hammadde Deposu"], ["granary", 11, "Tahıl Deposu"], ["smithy", 13, "Zırh Dökümhanesi"], ["tournament_square", 14, "Turnuva Yeri"],
+        ["main_building", 15, "Merkez Binası"], ["rally_point", 16, "Askeri Üs"], ["marketplace", 17, "Pazar"], ["embassy", 18, "Elçilik Binası"],
+        ["barracks", 19, "Kışla"], ["stable", 20, "Ahır"], ["workshop", 21, "Atölye"], ["academy", 22, "Akademi"], ["cranny", 23, "Sığınak"],
+        ["townhall", 24, "Belediye"], ["residence", 25, "Köşk"], ["palace", 26, "Saray"], ["treasury", 27, "Hazine"], ["trade_office", 28, "Ticari Merkez"],
+        ["great_barracks", 29, "Büyük Kışla"], ["great_stable", 30, "Büyük Ahır"], ["city_wall", 31, "Sur"], ["earth_wall", 32, "Toprak Siper"], ["palisade", 33, "Çit"],
+        ["stonemason", 34, "Taşçı"], ["brewery", 35, "İçecek Fabrikası"], ["trapper", 36, "Tuzakçı"], ["hero_mansion", 37, "Kahraman Kışlası"],
+        ["great_warehouse", 38, "Büyük Depo"], ["great_granary", 39, "Büyük Tahıl Ambarı"], ["horse_drinking_trough", 41, "Yalak"], ["stone_wall", 42, "Taş Sur"],
+        ["makeshift_wall", 43, "Eğreti Sur"], ["command_center", 44, "Komuta Merkezi"], ["waterworks", 45, "Su İşleri"], ["hospital", 46, "Hastane"],
+        ["defensive_wall", 47, "Savunma Suru"], ["asklepion", 48, "Asklepion"], ["harbor", 49, "Liman"], ["barricade", 50, "Barikat"],
+      ].map(([type, gid, name]) => ({ type, gid, name }));
+      const BUILDING_TRIBES = {
+        31: ["roman"], 32: ["teuton"], 33: ["gaul"], 35: ["teuton"], 36: ["gaul"], 41: ["roman"], 42: ["egyptian"], 43: ["hun"], 44: ["hun"], 45: ["egyptian"],
+        46: ["roman", "teuton", "gaul", "egyptian", "hun", "viking"], 47: ["spartan"], 48: ["spartan"], 50: ["viking"],
+      };
+      const MAX_LEVELS = { 5: 5, 6: 5, 7: 5, 8: 5, 9: 5, 23: 10 };
+      const MULTI_INSTANCE_GIDS = new Set([10, 11, 23, 36, 38, 39]);
+
+      // Köyün kendi kabilesi (farklı kabileli köy olabilen dünyalar); bilinmiyorsa hesap kabilesi.
+      const forVillage = (account, villageId) => {
+        const v = (account.villages || []).find((x) => String(x.villageId) === String(villageId));
+        return v && v.tribe ? { ...account, tribe: v.tribe } : account;
+      };
+      // Seçeneklerini yeniler; mevcut değer yeni listede yoksa ilk seçeneğe geçer.
+      function refillSelect(select, entries, preferred) {
+        select.replaceChildren(...entries.map(([value, label]) => h("option", { value, text: label })));
+        if (entries.some(([value]) => value === preferred)) select.value = preferred;
+      }
+
+      // Eski masaüstü sürümleri ırk göndermez; o durumda süzme yapılmaz.
+      const buildingsFor = (account) => BUILDINGS.filter((b) => !account.tribe || !BUILDING_TRIBES[b.gid] || BUILDING_TRIBES[b.gid].includes(account.tribe));
+      const trainingBuildingsFor = (account) => TRAINING_BUILDINGS.filter((b) => !b.tribe || !account.tribe || b.tribe === account.tribe);
+      function troopName(account, n) {
+        if (n === 911) return "Tuzak";
+        const tribe = TROOPS_BY_TRIBE[account.tribe];
+        if (tribe && n >= 1 && n <= 8) return tribe.names[n - 1];
+        return { 9: "Yönetici", 10: "Göçmen", 11: "Kahraman" }[n] || `Asker ${n}`;
+      }
+      function troopOptionsFor(account, buildingType) {
+        const building = TRAINING_BUILDINGS.find((b) => b.type === buildingType);
+        if (!building) return [];
+        if (building.group === "trap") return [{ n: 911, name: "Tuzak" }];
+        const tribe = TROOPS_BY_TRIBE[account.tribe];
+        const numbers = tribe ? tribe.groups[building.group] : [1, 2, 3, 4, 5, 6, 7, 8];
+        return numbers.map((n) => ({ n, name: troopName(account, n) }));
+      }
+
+      const STATUS = {
+        idle: ["Durduruldu", ""],
+        starting: ["Başlatılıyor", "info pulse"],
+        running: ["Çalışıyor", "ok"],
+        waiting: ["Beklemede", "ok"],
+        sleeping: ["Uykuda", "info"],
+        stopping: ["Durduruluyor", "warn pulse"],
+        error: ["Hata", "danger"],
+      };
+      const ACTIVE_STATUSES = new Set(["starting", "running", "waiting", "sleeping"]);
+      const NETWORK_LABELS = { direct: "Yerel IP", tor: "Tor", custom_proxy: "Proxy" };
+
+      // Görev ayarlarının okunabilir adları. Bilinmeyen alanlar humanize() ile gösterilir.
+      const FIELDS = {
+        intervalSeconds: { label: "Tekrar aralığı", kind: "duration" },
+        delaySeconds: { label: "Başlangıç gecikmesi", unit: "sn" },
+        adWaitTimeoutSeconds: { label: "Reklam bekleme süresi", unit: "sn" },
+        maxLevel: { label: "Azami seviye" },
+        minResourceBuffer: { label: "Kasada bırakılacak kaynak" },
+        strategy: { label: "Yükseltme sırası", options: { lowest_first: "Önce en düşük seviye", balanced: "Dengeli" } },
+        resourceTypes: { label: "Hammadde türleri", multi: { wood: "Odun", clay: "Tuğla", iron: "Demir", crop: "Tahıl" } },
+        adMode: { label: "Reklamla hızlandırma", options: { never: "Kapalı", user_watches: "Reklam izle" } },
+        adFallbackToPlain: { label: "Reklam yoksa normal yükselt" },
+        useAdBoost: { label: "Reklamla hızlandır" },
+        topUpFromHero: { label: "Eksik kaynağı kahramandan tamamla" },
+        instantFinishWithGold: { label: "Altınla hemen bitir" },
+        instantFinishMinHours: { label: "Altınla bitirme alt sınırı", unit: "saat" },
+        instantFinishOnDuration: { label: "Uzun süren inşaatı altınla bitir" },
+        instantFinishMinMinutes: { label: "Altınla bitirme alt sınırı", unit: "dk" },
+        instantFinishWhenMultiple: { label: "Birden fazla inşaat emri varsa altınla bitir" },
+        goldVillageIds: {
+          label: "Altın kullanılacak köyler",
+          kind: "villages",
+          hint: (n) => (n ? "Yalnızca seçili köylerde altın kullanılır." : "Hiçbiri seçili değil: tüm köylerde kullanılır."),
+        },
+        useGeminiVision: { label: "Yapay zeka ile ekran analizi" },
+        scanAllPages: { label: "Tüm sayfaları tara" },
+        minConfidence: { label: "En az güven (0–1)" },
+        maxActionsPerRun: { label: "Tur başına en fazla işlem" },
+        claimRewards: { label: "Ödülleri topla" },
+        useNpc: { label: "NPC takası kullan" },
+        reserveResourcePercent: { label: "Kasada kalacak kaynak", unit: "%" },
+        maxQueueEnabled: { label: "Eğitim kuyruğu süresini sınırla" },
+        maxQueueMinutes: { label: "En uzun eğitim kuyruğu", unit: "dk" },
+        cropGuardEnabled: { label: "Tahıl üretimini koru" },
+        minFreeCrop: { label: "En az net tahıl üretimi", unit: "/sa" },
+        activeHoursEnabled: { label: "Yalnızca belirli saatlerde çalış" },
+        activeStartHour: { label: "Çalışma başlangıcı", options: Object.fromEntries(Array.from({ length: 24 }, (_, h) => [h, `${String(h).padStart(2, "0")}:00`])) },
+        activeEndHour: { label: "Çalışma bitişi", options: Object.fromEntries(Array.from({ length: 24 }, (_, h) => [h, `${String(h).padStart(2, "0")}:00`])) },
+        retryOnceOnUnavailable: { label: "Uygun değilse bir kez daha dene" },
+        includeDifficultAdventures: { label: "Zor maceralara da git" },
+        watchAdForDuration: { label: "Süreyi kısaltmak için reklam izle" },
+        watchAdForDifficulty: { label: "Zorluğu düşürmek için reklam izle" },
+        centerX: { label: "Merkez X" },
+        centerY: { label: "Merkez Y" },
+        inactiveDays: { label: "İnaktiflik süresi", unit: "gün" },
+        minDistance: { label: "En az mesafe" },
+        maxDistance: { label: "En fazla mesafe" },
+        playerPopMin: { label: "Oyuncu nüfusu (en az)" },
+        playerPopMax: { label: "Oyuncu nüfusu (en fazla)" },
+        villagePopMin: { label: "Köy nüfusu (en az)" },
+        villagePopMax: { label: "Köy nüfusu (en fazla)" },
+        includeNatars: { label: "Natarları dahil et" },
+        farmListNamePrefix: { label: "Yağma listesi ön eki" },
+        farmListName: { label: "Yağma listesi adı" },
+        sourceVillageId: { label: "Kaynak köy", kind: "village" },
+        radius: { label: "Tarama yarıçapı", unit: "kare" },
+        minTotalAnimals: { label: "Hayvan sayısı (en az)" },
+        maxTotalAnimals: { label: "Hayvan sayısı (en fazla)" },
+        onlyWithBonus: { label: "Yalnızca bonuslu vahalar" },
+        attackMode: {
+          label: "Saldırı modu",
+          options: { off: "Kapalı (yalnızca tara)", auto: "Otomatik", selected: "Seçtiğim vahalar", hero: "Kahraman yağması" },
+        },
+        attackEventType: { label: "Saldırı türü", options: { 3: "Normal saldırı", 4: "Yağma" } },
+        eventType: { label: "Saldırı türü", options: { 3: "Normal saldırı", 4: "Yağma", 5: "Destek" } },
+        maxAttacksPerRun: { label: "Tur başına en fazla saldırı" },
+        attackCooldownHours: { label: "Aynı vahaya tekrar saldırı", unit: "saat" },
+        autoAddToFarmList: { label: "Vahaları yağma listesine otomatik ekle" },
+        heroAdventurePriority: { label: "Önce macera, sonra yağma" },
+        targetX: { label: "Hedef X" },
+        targetY: { label: "Hedef Y" },
+        launchMode: {
+          label: "Gönderim şekli",
+          options: {
+            automatic: "Otomatik",
+            manual: "Elle",
+            scheduled_arrival: "Varış saatine göre",
+            scheduled_departure: "Çıkış saatine göre",
+          },
+        },
+        targetArrivalTime: { label: "Hedef varış saati", placeholder: "SS:dd:ss" },
+        waveCount: { label: "Dalga sayısı" },
+        maxWavesPerTab: { label: "Sekme başına dalga" },
+        scoutTarget: { label: "Casus hedefi" },
+        catapultTarget1: { label: "Mancınık hedefi 1" },
+        catapultTarget2: { label: "Mancınık hedefi 2" },
+        username: { label: "Kullanıcı adı / e-posta" },
+        syncPlan: { label: "Saldırı planını içe aktar" },
+        planAutoLaunch: { label: "Plandaki saldırıları otomatik gönder" },
+        sendTroops: { label: "Askerlerimi Gettertools'a gönder" },
+        mode: {
+          label: "Plan türü",
+          options: { balanced_hybrid: "Dengeli", military_heavy: "Askeri ağırlıklı", population_cp: "Nüfus / kültür puanı" },
+        },
+        targetPreference: {
+          label: "Hedef tercihi",
+          options: { nearest: "En yakın", balanced_4446: "Dengeli (4-4-4-6)", crop_9c: "9 tahıllı", crop_15c: "15 tahıllı" },
+        },
+        useFestivalForCp: { label: "Kültür puanı için festival düzenle" },
+        useRaidFunding: { label: "Yağmayla kaynak sağla" },
+        // İç içe bölümler
+        buildingQueue: { label: "İnşa sırası" },
+        queue: { label: "Eğitim sırası" },
+        troops: { label: "Asker seti", kind: "troops" },
+        planTroopsFake: { label: "Sahte saldırı asker seti", kind: "troops" },
+        planTroopsAttack: { label: "Saldırı asker seti", kind: "troops" },
+        festivalTypesByVillage: { label: "Köy bazlı festival türü", kind: "villageFestival" },
+        intervalsByVillage: { label: "Köy bazlı gönderim aralığı", kind: "villageInterval", hint: "Yalnızca liste bazlı mod kapalıyken kullanılır; boş bırakılan köylerde varsayılan aralık (4–6 dk) geçerlidir." },
+        intervalsByFarmList: { label: "Liste bazlı aralıklar" },
+        listBased: { label: "Liste bazlı mod", hint: "Açıkken yalnızca masaüstü uygulamasında seçilen yağma listeleri kendi aralığıyla çalışır; liste seçimi masaüstünden yapılır." },
+        skipLossTargetsByVillage: { label: "Kayıp verilen hedefleri atla", kind: "villageBool", hint: "Açık köylerde, son yağmasında asker kaybı olan hedeflere asker gönderilmez." },
+        tribes: { label: "Irklar" },
+        targetTile: { label: "Hedef kare" },
+        x: { label: "X" },
+        y: { label: "Y" },
+        // NPC Takası
+        intervalMinutes: { label: "Kontrol aralığı", unit: "dk" },
+        cropTriggerEnabled: { label: "Tahıl azalınca takas yap" },
+        cropHoursLeft: { label: "Tahılın bitmesine kalan süre", unit: "saat" },
+        overflowTriggerEnabled: { label: "Depo dolmak üzereyken takas yap" },
+        overflowPct: { label: "Depo doluluk eşiği", unit: "%" },
+        ratio: { label: "Takas sonrası oran", hint: "Göreli ağırlıklar; toplamın 100 olması gerekmez." },
+        minMoveAmount: { label: "En az yer değiştirecek kaynak" },
+        villageCooldownMinutes: { label: "Aynı köyde iki NPC arası", unit: "dk" },
+        dailyLimit: { label: "Günlük en fazla NPC (0 = sınırsız)" },
+        // Şifa merhemi (Macera / Vaha)
+        healing: { label: "Şifa merhemi" },
+        heroHealing: { label: "Şifa merhemi" },
+        enabled: { label: "Açık" },
+        "healing.enabled": { label: "Merhem kullan" },
+        "heroHealing.enabled": { label: "Merhem kullan" },
+        healBelowPct: { label: "Sağlık şunun altındaysa", unit: "%" },
+        healToPct: { label: "Şu sağlığa kadar iyileştir", unit: "%" },
+        keepOintments: { label: "Envanterde bırakılacak merhem" },
+        minHealthToSend: { label: "Gönderim için en düşük sağlık (0 = kapalı)", unit: "%" },
+        // Vaha kahraman yağması simülasyonu
+        heroSimEnabled: { label: "Savaş simülasyonuyla hedef seç" },
+        heroSimMaxTroopLossPct: { label: "Kabul edilen asker kaybı", unit: "%" },
+        heroSimMaxHeroDamage: { label: "Kabul edilen kahraman hasarı" },
+        heroSimMinHeroHealthAfter: { label: "Savaştan sonra en az sağlık" },
+        heroSimTargetOrder: { label: "Hedef önceliği", options: { nearest: "En yakın", weakest: "En zayıf" } },
+        heroSimUpgrades: { label: "Demirci seviyeleri", itemLabel: (i, account) => troopName(account, i + 1) },
+        // Ticaret rotası
+        routes: { label: "Rotalar" },
+        "routes.enabled": { label: "Rota açık" },
+        name: { label: "Ad" },
+        "routes.name": { label: "Rota adı" },
+        sourceVillageIds: { label: "Çıkış köyleri", kind: "villages" },
+        targetKind: { label: "Hedef türü", options: { own: "Kendi köyüm", coords: "Koordinat (başka oyuncu)" } },
+        targetVillageId: { label: "Hedef köy", kind: "village" },
+        "routes.targetX": { label: "Hedef X (koordinat hedefi için)" },
+        "routes.targetY": { label: "Hedef Y (koordinat hedefi için)" },
+        amountMode: { label: "Miktar", options: { surplus: "Fazlayı gönder", fixed: "Sabit miktar", fillTarget: "Hedefi doldur", ratio: "Oranla" } },
+        resources: { label: "Gönderilecek kaynaklar" },
+        fixedAmounts: { label: "Sabit miktarlar" },
+        "routes.ratio": { label: "Gönderim oranı" },
+        reserveMode: { label: "Bırakılacak kaynak türü", options: { percent: "Yüzde", amount: "Miktar" } },
+        reserve: { label: "Çıkış köyünde bırakılacak" },
+        targetFillPct: { label: "Hedef doluluk", unit: "%" },
+        intervalValue: { label: "Gönderim aralığı" },
+        intervalUnit: { label: "Aralık birimi", options: { minutes: "dakika", hours: "saat" } },
+        jitterPct: { label: "Rastgele sapma", unit: "%" },
+        stopMode: { label: "Durma koşulu", options: { never: "Hiç durma", count: "Belirli sayıda sevkiyattan sonra", sourceEmpty: "Çıkış boşalınca", targetFull: "Hedef dolunca", until: "Belirli zamana kadar" } },
+        stopCount: { label: "Sevkiyat sayısı" },
+        keepMerchants: { label: "Köyde bırakılacak tüccar" },
+        minMerchantFillPct: { label: "Tüccar en az doluluk", unit: "%" },
+      };
+      // Panelde gösterilmeyen teknik alanlar (zaman damgaları, iç kimlikler, uzaktan değiştirilemeyen adres).
+      const HIDDEN_FIELDS = new Set(["loginUrl", "departureAtMs", "plannedArrivalAtMs", "gettertoolsPlanId"]);
+
+      const ERROR_TEXT = {
+        unauthenticated: "Oturum süresi doldu. Tekrar giriş yap.",
+        phone_not_paired: "Bu telefon eşleştirilmemiş. Bilgisayardaki uygulamadan yeni bir QR oluşturup okut.",
+        device_not_found: "Bilgisayar bulunamadı. Uygulamada uzaktan kontrolün açık olduğundan emin ol.",
+        invalid_fields: "İstek geçersiz. Sayfayı yenileyip tekrar dene.",
+        payload_too_large: "Ayarlar gönderilemeyecek kadar büyük.",
+      };
+
+      function humanize(key) {
+        const text = String(key || "")
+          .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+          .replace(/[_-]+/g, " ")
+          .trim();
+        return text ? text.charAt(0).toUpperCase() + text.slice(1).toLowerCase() : "";
+      }
+      const fieldMeta = (key, scope = "") =>
+        FIELDS[`${scope}.${key}`] || FIELDS[key] || (RESOURCE_LABELS[key] ? { label: RESOURCE_LABELS[key] } : { label: humanize(key) });
+
+      // ---------- Küçük DOM yardımcıları ----------
+
+      function h(tag, props, ...kids) {
+        const el = document.createElement(tag);
+        for (const [key, value] of Object.entries(props || {})) {
+          if (value === null || value === undefined || value === false) continue;
+          if (key === "class") el.className = value;
+          else if (key === "text") el.textContent = value;
+          else if (key.startsWith("on")) el.addEventListener(key.slice(2), value);
+          else if (key in el) el[key] = value;
+          else el.setAttribute(key, value === true ? "" : value);
+        }
+        for (const kid of kids.flat()) {
+          if (kid === null || kid === undefined || kid === false) continue;
+          el.append(kid.nodeType ? kid : String(kid));
+        }
+        return el;
+      }
+
+      // Sabit (kullanıcı verisi içermeyen) SVG ikonları.
+      const ICONS = {
+        refresh: '<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>',
+        logout: '<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5"/><path d="M5 12h11"/>',
+        chevron: '<path d="M6 9l6 6 6-6"/>',
+        up: '<path d="M6 15l6-6 6 6"/>',
+        right: '<path d="M9 6l6 6-6 6"/>',
+        close: '<path d="M6 6l12 12M18 6L6 18"/>',
+        plus: '<path d="M12 5v14M5 12h14"/>',
+        play: '<path d="M7 5l12 7-12 7z"/>',
+        stop: '<rect x="6" y="6" width="12" height="12" rx="2"/>',
+        monitor: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
+        alert: '<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/>',
+      };
+      function icon(name) {
+        const span = document.createElement("span");
+        span.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]}</svg>`;
+        return span.firstChild;
+      }
+
+      function toast(text, kind) {
+        const el = h("div", { class: `toast ${kind || ""}`, text });
+        $("toasts").append(el);
+        setTimeout(() => el.remove(), kind === "error" ? 6000 : 3500);
+      }
+
+      function makeSwitch(checked, label, onChange) {
+        const el = h("button", { class: "switch", type: "button", role: "switch", "aria-checked": String(!!checked), "aria-label": label });
+        el.addEventListener("click", () => {
+          const next = el.getAttribute("aria-checked") !== "true";
+          el.setAttribute("aria-checked", String(next));
+          onChange?.(next);
+        });
+        return el;
+      }
+
+      // ---------- Alt sayfa (sheet) ----------
+
+      let closeSheet = () => {};
+      function openSheet({ title, subtitle, body, footer }) {
+        closeSheet();
+        const backdrop = h(
+          "div",
+          { class: "backdrop" },
+          h(
+            "div",
+            { class: "sheet", role: "dialog", "aria-modal": "true", "aria-label": title },
+            h(
+              "div",
+              { class: "sheet-head" },
+              h("div", { class: "titles" }, h("h3", { text: title }), subtitle && h("div", { class: "sub", text: subtitle })),
+              h("button", { class: "icon-btn", "aria-label": "Kapat", onclick: () => closeSheet() }, icon("close")),
+            ),
+            h("div", { class: "sheet-body" }, body),
+            footer && h("div", { class: "sheet-foot" }, footer),
+          ),
+        );
+        backdrop.addEventListener("click", (event) => {
+          if (event.target === backdrop) closeSheet();
+        });
+        closeSheet = () => {
+          backdrop.remove();
+          document.body.classList.remove("locked");
+          closeSheet = () => {};
+        };
+        document.body.classList.add("locked");
+        document.body.append(backdrop);
+      }
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") closeSheet();
+      });
+
+      function openConfirm({ title, text, confirmLabel, danger, onConfirm }) {
+        openSheet({
+          title,
+          body: h("div", { text, style: "font-size:15px;color:var(--muted)" }),
+          footer: [
+            h("button", { class: "btn ghost grow", text: "Vazgeç", onclick: () => closeSheet() }),
+            h("button", {
+              class: `btn grow ${danger ? "danger" : ""}`,
+              text: confirmLabel,
+              onclick: () => {
+                closeSheet();
+                onConfirm();
+              },
+            }),
+          ],
+        });
+      }
+
+      // ---------- Oturum ----------
+
+      const AUTH_ERROR_MESSAGES = {
+        invalid_credentials: "E-posta veya şifre hatalı.",
+        email_not_confirmed: "E-posta adresin doğrulanmamış. Gelen kutundaki bağlantıya tıkla.",
+        user_banned: "Bu hesap devre dışı bırakılmış.",
+        over_request_rate_limit: "Çok fazla deneme yapıldı. Biraz sonra tekrar dene.",
+        validation_failed: "E-posta adresi geçersiz.",
+      };
+
+      function authErrorMessage(data) {
+        const code = String(data?.error_code || data?.error || "");
+        if (code === "invalid_grant") return AUTH_ERROR_MESSAGES.invalid_credentials;
+        return AUTH_ERROR_MESSAGES[code] || "Giriş yapılamadı. Bilgilerini kontrol edip tekrar dene.";
+      }
+
+      async function authFetch(path, body) {
+        let res, data;
+        try {
+          res = await fetch(`${AUTH_BASE}/${path}`, {
+            method: "POST",
+            headers: { "content-type": "application/json", apikey: SUPABASE_PUBLISHABLE_KEY },
+            body: JSON.stringify(body),
+          });
+          data = await res.json().catch(() => ({}));
+        } catch {
+          // file:// origininden veya internet yokken sunucuya ulaşılamaz.
+          throw new Error("Sunucuya ulaşılamadı. İnternet bağlantını kontrol et ve sayfayı QR'daki adresten aç.");
+        }
+        return { res, data };
+      }
+
+      function storeSession(data, fallbackEmail) {
+        state.accessToken = data.access_token;
+        state.refreshToken = data.refresh_token || state.refreshToken;
+        state.expiresAt = Date.now() + Number(data.expires_in || 3600) * 1000;
+        state.email = data.user?.email || fallbackEmail || state.email;
+        store.set("accessToken", state.accessToken);
+        store.set("refreshToken", state.refreshToken);
+        store.set("expiresAt", String(state.expiresAt));
+        store.set("email", state.email);
+      }
+
+      function showLoginError(text) {
+        $("loginError").textContent = text || "";
+        $("loginError").hidden = !text;
+      }
+
+      async function signIn() {
+        const email = $("emailInput").value.trim();
+        const password = $("passwordInput").value;
+        if (!email || !password) return showLoginError("E-posta ve şifreni gir.");
+        showLoginError("");
+        const button = $("loginButton");
+        button.disabled = true;
+        button.textContent = "Giriş yapılıyor…";
+        try {
+          const { res, data } = await authFetch("token?grant_type=password", { email, password });
+          if (!res.ok) throw new Error(authErrorMessage(data));
+          storeSession(data, email);
+          $("passwordInput").value = "";
+          render();
+          await refreshDevices({ manual: true });
+        } catch (error) {
+          showLoginError(error.message);
+        } finally {
+          button.disabled = false;
+          button.textContent = "Giriş yap";
+        }
+      }
+
+      // Supabase refresh token'ları tek kullanımlıktır; eşzamanlı yenilemeleri tekilleştir.
+      let refreshPromise = null;
+      async function getAccessToken() {
+        if (state.accessToken && state.expiresAt - Date.now() > 60_000) return state.accessToken;
+        if (!state.refreshToken) throw new Error(ERROR_TEXT.unauthenticated);
+        refreshPromise =
+          refreshPromise ||
+          authFetch("token?grant_type=refresh_token", { refresh_token: state.refreshToken })
+            .then(({ res, data }) => {
+              if (!res.ok) {
+                signOut();
+                throw new Error(ERROR_TEXT.unauthenticated);
+              }
+              storeSession(data);
+              return state.accessToken;
+            })
+            .finally(() => {
+              refreshPromise = null;
+            });
+        return refreshPromise;
+      }
+
+      function signOut() {
+        state.accessToken = "";
+        state.refreshToken = "";
+        state.expiresAt = 0;
+        state.email = "";
+        state.devices = [];
+        state.loaded = false;
+        for (const key of ["accessToken", "refreshToken", "expiresAt", "email"]) store.remove(key);
+        pending.tasks.clear();
+        pending.accounts.clear();
+        pending.added.clear();
+        closeSheet();
+        render();
+      }
+
+      // ---------- Sunucu çağrıları ----------
+
+      // remotePairPhoneDevice -> POST /rest/v1/rpc/remote_pair_phone_device { p: {...} }
+      async function callRemote(name, payload = {}) {
+        const rpcName = name.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`);
+        const token = await getAccessToken();
+        let res;
+        try {
+          res = await fetch(`${RPC_BASE}/${rpcName}`, {
+            method: "POST",
+            headers: {
+              "content-type": "application/json",
+              apikey: SUPABASE_PUBLISHABLE_KEY,
+              authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify({ p: payload }),
+          });
+        } catch {
+          throw new Error("Sunucuya ulaşılamadı. İnternet bağlantını kontrol et.");
+        }
+        const data = await res.json().catch(() => ({}));
+        if (res.status === 401) {
+          signOut();
+          throw new Error(ERROR_TEXT.unauthenticated);
+        }
+        if (!res.ok || data.ok === false) {
+          const code = String(data.error || data.message || "");
+          const error = new Error(ERROR_TEXT[code] || "İşlem tamamlanamadı. Biraz sonra tekrar dene.");
+          error.code = code;
+          throw error;
+        }
+        return data;
+      }
+
+      const TELEGRAM_ERRORS = {
+        telegram_not_linked: "Bu Telegram hesabı TravianBot'a bağlı değil. Bilgisayarda Ayarlar → Telegram'a bağla'yı kullan.",
+        invalid_init_data: "Telegram oturumu doğrulanamadı. Paneli botun menüsünden yeniden aç.",
+      };
+
+      async function telegramSignIn() {
+        let res, data;
+        try {
+          res = await fetch(`${SUPABASE_URL}/functions/v1/api/telegramPanelSession`, {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ initData: TELEGRAM_INIT_DATA, phoneDeviceId: state.phoneDeviceId }),
+          });
+          data = await res.json().catch(() => ({}));
+        } catch {
+          throw new Error("Sunucuya ulaşılamadı. İnternet bağlantını kontrol et.");
+        }
+        if (!res.ok || !data.ok) throw new Error(TELEGRAM_ERRORS[data.error] || "Telegram ile giriş yapılamadı.");
+        storeSession({ access_token: data.accessToken, refresh_token: data.refreshToken, expires_in: data.expiresIn }, data.email);
+        store.set("telegramPairedAt", String(Date.now()));
+      }
+
+      async function pairPhone() {
+        const token = state.pairToken;
+        state.pairToken = "";
+        const cleanUrl = new URL(location.href);
+        cleanUrl.searchParams.delete("pairToken");
+        history.replaceState(null, "", cleanUrl.toString());
+        try {
+          const data = await callRemote("remotePairPhoneDevice", {
+            pairToken: token,
+            phoneDeviceId: state.phoneDeviceId,
+            phoneLabel: navigator.userAgent.slice(0, 80),
+          });
+          store.set("lastPairedMachineId", data.machineId || "");
+          toast("Telefon eşleştirildi.", "ok");
+        } catch (error) {
+          if (!state.refreshToken) throw error;
+          toast("Eşleştirme yapılamadı. QR kodunun süresi dolmuş olabilir; bilgisayardan yenisini oluştur.", "error");
+        }
+      }
+
+      async function refreshDevices({ manual = false } = {}) {
+        if (state.loading || !state.refreshToken) return;
+        state.loading = true;
+        $("refreshButton").classList.add("spin");
+        try {
+          if (state.pairToken) await pairPhone();
+          const data = await callRemote("remoteListDevices", { phoneDeviceId: state.phoneDeviceId });
+          state.devices = data.devices || [];
+          state.loaded = true;
+          $("connectionNotice").hidden = true;
+        } catch (error) {
+          if (state.refreshToken) {
+            if (manual || !state.loaded) toast(error.message, "error");
+            $("connectionNotice").replaceChildren(icon("alert"), h("span", { text: `${error.message} Gösterilen bilgiler eski olabilir.` }));
+            $("connectionNotice").hidden = false;
+            state.loaded = true;
+          }
+        } finally {
+          state.loading = false;
+          $("refreshButton").classList.remove("spin");
+          render();
+        }
+      }
+
+      // Komutu gönderir; `optimistic` bekleyen değişikliği hemen ekrana yansıtır,
+      // gönderim başarısız olursa `undo` ile geri alınır.
+      async function sendCommand(device, type, payload, { optimistic, undo, done } = {}) {
+        optimistic?.();
+        render();
+        try {
+          await callRemote("remoteCreateCommand", {
+            machineId: device.machineId,
+            phoneDeviceId: state.phoneDeviceId,
+            type,
+            payload: payload || {},
+          });
+          toast(
+            isOnline(device)
+              ? done || "Gönderildi. Bilgisayar birkaç saniye içinde uygular."
+              : "Gönderildi. Bilgisayar 5 dakika içinde çevrimiçi olursa uygulanır.",
+            "ok",
+          );
+          return true;
+        } catch (error) {
+          undo?.();
+          render();
+          toast(error.message, "error");
+          return false;
+        }
+      }
+
+      // ---------- Bekleyen değişiklikler ----------
+
+      function markTask(taskId, patch) {
+        const previous = pending.tasks.get(taskId);
+        pending.tasks.set(taskId, { ...(previous || {}), ...patch, until: Date.now() + PENDING_MS });
+        return () => (previous ? pending.tasks.set(taskId, previous) : pending.tasks.delete(taskId));
+      }
+
+      function viewTask(task) {
+        const p = pending.tasks.get(task.id);
+        if (!p) return task;
+        const onlyToggle = p.enabled !== undefined && !p.removed && !p.config && !p.villageOrder;
+        if (p.until < Date.now() || (onlyToggle && p.enabled === task.isEnabled)) {
+          pending.tasks.delete(task.id);
+          return task;
+        }
+        return {
+          ...task,
+          isEnabled: p.enabled ?? task.isEnabled,
+          villageOrder: p.villageOrder ?? task.villageOrder,
+          config: p.config ? { ...(task.config || {}), ...p.config } : task.config,
+          removed: !!p.removed,
+          syncing: true,
+        };
+      }
+
+      function viewTasks(account) {
+        const server = account.tasks || [];
+        const tasks = server.map(viewTask).filter((task) => !task.removed && taskTypeVisible(task.type));
+        const added = (pending.added.get(account.id) || []).filter(
+          (entry) => entry.until > Date.now() && !server.some((task) => task.id === entry.task.id),
+        );
+        pending.added.set(account.id, added);
+        return tasks.concat(added.map((entry) => ({ ...viewTask(entry.task), syncing: true })).filter((task) => !task.removed));
+      }
+
+      function viewStatus(account) {
+        const status = STATUS[account.status] ? account.status : "idle";
+        const p = pending.accounts.get(account.id);
+        if (!p) return status;
+        const reached = p.status === "starting" ? ACTIVE_STATUSES.has(status) : status === "idle";
+        if (reached || p.until < Date.now()) {
+          pending.accounts.delete(account.id);
+          return status;
+        }
+        return p.status;
+      }
+
+      function markAccount(accountId, status) {
+        pending.accounts.set(accountId, { status, until: Date.now() + PENDING_MS });
+        return () => pending.accounts.delete(accountId);
+      }
+
+      // ---------- Metin yardımcıları ----------
+
+      const isOnline = (device) => Date.now() - Number(device.lastSeenAt || 0) < ONLINE_MS;
+
+      function timeAgo(timestamp) {
+        const seconds = Math.max(0, Math.round((Date.now() - Number(timestamp || 0)) / 1000));
+        if (!timestamp) return "hiç bağlanmadı";
+        if (seconds < 20) return "az önce";
+        if (seconds < 90) return `${seconds} sn önce`;
+        if (seconds < 3600) return `${Math.round(seconds / 60)} dk önce`;
+        if (seconds < 86400) return `${Math.round(seconds / 3600)} saat önce`;
+        return `${Math.round(seconds / 86400)} gün önce`;
+      }
+
+      function durationText(seconds) {
+        const value = Number(seconds) || 0;
+        if (value >= 3600 && value % 3600 === 0) return `${value / 3600} saat`;
+        if (value >= 60) return `${Math.round(value / 60)} dk`;
+        return `${value} sn`;
+      }
+
+      function serverName(url) {
+        try {
+          return new URL(url).host;
+        } catch {
+          return String(url || "");
+        }
+      }
+
+      function villageName(account, id) {
+        const village = (account.villages || []).find((v) => String(v.villageId) === String(id));
+        return village ? village.name : "";
+      }
+
+      function complexSummary(key, value) {
+        if (Array.isArray(value)) {
+          if (value.every((item) => typeof item === "string")) return value.length ? value.join(", ") : "Hepsi";
+          return `${value.length} kalem`;
+        }
+        const entries = Object.entries(value || {});
+        if (key === "targetTile" && "x" in value && "y" in value) return `(${value.x}|${value.y})`;
+        if (entries.length && entries.every(([k]) => /^t\d+$/.test(k))) {
+          const total = entries.reduce((sum, [, n]) => sum + (Number(n) || 0), 0);
+          return total ? `${total} asker` : "Seçilmedi";
+        }
+        return entries.length ? `${entries.length} kayıt` : "Boş";
+      }
+
+      // Görev satırında gösterilen kısa, okunabilir özet.
+      function taskChips(account, task) {
+        const config = task.config || {};
+        const chips = [];
+        const villageCount = (task.villageOrder || []).length;
+        if (villageCount) chips.push(villageCount === 1 ? villageName(account, task.villageOrder[0]) || "1 köy" : `${villageCount} köy`);
+        else if (config.sourceVillageId) chips.push(villageName(account, config.sourceVillageId) || "1 köy");
+        if (Array.isArray(config.buildingQueue)) chips.push(`${config.buildingQueue.length} bina sırada`);
+        if (Array.isArray(config.queue)) chips.push(`${config.queue.length} eğitim sırada`);
+        if (Array.isArray(config.routes)) chips.push(`${config.routes.length} rota`);
+        if (typeof config.intervalMinutes === "number") chips.push(`Her ${config.intervalMinutes} dk`);
+        if (typeof config.targetX === "number" && typeof config.targetY === "number") chips.push(`Hedef (${config.targetX}|${config.targetY})`);
+        if (typeof config.maxLevel === "number") chips.push(`Azami seviye ${config.maxLevel}`);
+        if (config.attackMode && config.attackMode !== "off") chips.push(FIELDS.attackMode.options[config.attackMode] || "Saldırı açık");
+        if (typeof config.intervalSeconds === "number") chips.push(`Her ${durationText(config.intervalSeconds)}`);
+        return chips.slice(0, 3);
+      }
+
+      // ---------- Görev düzenleme ----------
+
+      const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : "10000000-1000-4000-8000-100000000000".replace(/[018]/g, (c) => (c ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (c / 4)))).toString(16)));
+      const isPlainObject = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+      const isPrimitive = (v) => ["string", "number", "boolean"].includes(typeof v);
+
+      function villageOptions(account) {
+        return Object.fromEntries((account.villages || []).map((v) => [String(v.villageId), `${v.name} (${v.x}|${v.y})`]));
+      }
+
+      function selectEl(options, value, onChange) {
+        const select = h("select", { class: "input" });
+        const all = { ...options };
+        if (value !== undefined && !(String(value) in all)) all[String(value)] = String(value) || "Seçilmedi";
+        for (const [option, label] of Object.entries(all)) select.append(h("option", { value: option, text: label }));
+        if (value !== undefined) select.value = String(value);
+        if (onChange) select.addEventListener("change", () => onChange(select.value));
+        return select;
+      }
+
+      function numberInput(value, attrs = {}) {
+        return h("input", { class: "input", type: "number", inputMode: "decimal", step: "any", value: value === undefined || value === null ? "" : String(value), ...attrs });
+      }
+      const readNumber = (input, fallback) => {
+        const amount = Number(input.value);
+        return input.value !== "" && Number.isFinite(amount) ? amount : fallback;
+      };
+
+      function subBlock(title, children, hint) {
+        return h("div", { class: "subgroup" }, h("div", { class: "subgroup-title", text: title }), children, hint && h("div", { class: "hint", text: hint }));
+      }
+
+      // Asker seti (t1..t11): ırka göre asker adlarıyla sayı girişleri.
+      function buildTroopsField(meta, value, account) {
+        const inputs = Object.keys(value).map((key) => {
+          const n = Number(key.slice(1));
+          const input = numberInput(value[key], { min: "0", step: "1" });
+          return { key, input, el: h("label", { class: "field" }, h("span", { text: troopName(account, n) }), input) };
+        });
+        return {
+          block: true,
+          el: subBlock(meta.label, h("div", { class: "grid-2" }, inputs.map((i) => i.el))),
+          read: () => Object.fromEntries(inputs.map(({ key, input }) => [key, Math.max(0, Math.round(readNumber(input, value[key])))])),
+        };
+      }
+
+      // Köy bazlı kayıtlar (köy id -> değer).
+      function buildVillageRecordField(meta, value, account) {
+        const villages = account.villages || [];
+        if (!villages.length) return null;
+        const rows = villages.map((village) => {
+          const id = String(village.villageId);
+          const current = value[id];
+          if (meta.kind === "villageBool") {
+            let on = !!current;
+            return { id, el: h("div", { class: "switch-row" }, h("span", { text: village.name }), makeSwitch(on, village.name, (next) => (on = next))), read: () => (on ? true : undefined) };
+          }
+          if (meta.kind === "villageFestival") {
+            const select = selectEl({ "": "Festival yok", small: "Küçük festival", large: "Büyük festival" }, current || "");
+            return { id, el: h("label", { class: "field" }, h("span", { text: village.name }), select), read: () => select.value || undefined };
+          }
+          // villageInterval: { minMinutes, maxMinutes }; boş = varsayılan.
+          const min = numberInput(current?.minMinutes, { min: "1", step: "1", placeholder: "en az" });
+          const max = numberInput(current?.maxMinutes, { min: "1", step: "1", placeholder: "en çok" });
+          return {
+            id,
+            el: h("label", { class: "field" }, h("span", { text: village.name }), h("div", { class: "input-group" }, min, max, h("span", { class: "suffix", text: "dk" }))),
+            read: () => {
+              const a = readNumber(min, NaN);
+              const b = readNumber(max, NaN);
+              if (!Number.isFinite(a) || !Number.isFinite(b)) return undefined;
+              return { minMinutes: Math.max(1, Math.round(Math.min(a, b))), maxMinutes: Math.max(1, Math.round(Math.max(a, b))) };
+            },
+          };
+        });
+        return {
+          block: true,
+          el: subBlock(meta.label, rows.map((r) => r.el), meta.hint),
+          read: () => {
+            const out = {};
+            // Bilinmeyen (listede olmayan) köylerin kayıtları korunur.
+            for (const [id, v] of Object.entries(value)) if (!villages.some((x) => String(x.villageId) === id)) out[id] = v;
+            for (const r of rows) {
+              const v = r.read();
+              if (v !== undefined) out[r.id] = v;
+            }
+            return out;
+          },
+        };
+      }
+
+      // Liste düzenleyici (inşa sırası, eğitim sırası, rotalar): sırala, sil, düzenle, ekle.
+      function buildListField(key, meta, items, account) {
+        const entries = items.map((item) => ({ item, form: null, open: false }));
+        const list = h("div", { class: "list" });
+        const render = () => {
+          list.replaceChildren(
+            ...entries.map((entry, index) => {
+              const current = entry.form ? entry.form.read() : entry.item;
+              const head = h(
+                "div",
+                { class: "list-head" },
+                h("button", { class: "list-label", type: "button", onclick: () => toggle(index) }, h("span", { text: meta.summary(current, account, index) })),
+                h("button", { class: "mini-btn", type: "button", "aria-label": "Yukarı", disabled: index === 0, onclick: () => move(index, -1) }, icon("up")),
+                h("button", { class: "mini-btn", type: "button", "aria-label": "Aşağı", disabled: index === entries.length - 1, onclick: () => move(index, 1) }, icon("chevron")),
+                h("button", { class: "mini-btn danger", type: "button", "aria-label": "Sil", onclick: () => remove(index) }, icon("close")),
+              );
+              if (entry.open && !entry.form) {
+                entry.form = meta.form(entry.item, account);
+                // Düzenlerken satır özeti anında güncellensin.
+                const refresh = () => (entry.labelEl.textContent = meta.summary(entry.form.read(), account, entries.indexOf(entry)));
+                entry.form.el.addEventListener("change", refresh);
+                entry.form.el.addEventListener("click", () => setTimeout(refresh));
+              }
+              entry.labelEl = head.querySelector(".list-label span");
+              return h("div", { class: "list-item" }, head, entry.open && entry.form.el);
+            }),
+          );
+          if (!entries.length) list.append(h("div", { class: "hint", text: meta.empty || "Liste boş." }));
+        };
+        const snapshot = (entry) => {
+          if (entry.form) {
+            entry.item = entry.form.read();
+            entry.form = null;
+          }
+        };
+        const toggle = (index) => {
+          const entry = entries[index];
+          if (entry.open) snapshot(entry);
+          entry.open = !entry.open;
+          render();
+        };
+        const move = (index, delta) => {
+          const target = index + delta;
+          if (target < 0 || target >= entries.length) return;
+          entries.forEach(snapshot);
+          [entries[index], entries[target]] = [entries[target], entries[index]];
+          render();
+        };
+        const remove = (index) => {
+          entries.splice(index, 1);
+          render();
+        };
+        const add = () => {
+          entries.forEach((entry) => {
+            snapshot(entry);
+            entry.open = false;
+          });
+          entries.push({ item: meta.create(account, entries.map((e) => e.item)), form: null, open: true });
+          render();
+        };
+        render();
+        return {
+          block: true,
+          el: subBlock(meta.label, [list, h("button", { class: "btn ghost small block", type: "button", onclick: add }, icon("plus"), meta.addLabel || "Ekle")], meta.hint),
+          read: () => entries.map((entry) => (entry.form ? entry.form.read() : entry.item)),
+        };
+      }
+
+      function buildField(key, value, account, scope = "") {
+        const meta = fieldMeta(key, scope);
+        const type = typeof value;
+
+        if (meta.kind === "troops" && isPlainObject(value)) return buildTroopsField(meta, value, account);
+        if (meta.kind && meta.kind.startsWith("village") && meta.kind !== "village" && meta.kind !== "villages" && isPlainObject(value)) {
+          return buildVillageRecordField(meta, value, account);
+        }
+        if (LIST_EDITORS[key] && Array.isArray(value)) return buildListField(key, { ...LIST_EDITORS[key], label: meta.label }, value, account);
+
+        if (type === "boolean") {
+          let current = value;
+          const row = h("div", { class: "switch-row" }, h("span", { text: meta.label }), makeSwitch(value, meta.label, (next) => (current = next)));
+          return { el: row, toggle: true, read: () => current };
+        }
+
+        // Köy listesi (ör. altın kullanılacak köyler, çıkış köyleri).
+        if (meta.kind === "villages" && Array.isArray(value) && (account.villages || []).length) {
+          const selected = new Set(value.map(String));
+          const hint = h("div", { class: "hint" });
+          const updateHint = () => (hint.textContent = meta.hint ? meta.hint(selected.size) : "");
+          updateHint();
+          const picks = account.villages.map((village) => {
+            const id = String(village.villageId);
+            const button = h("button", { class: "pick", type: "button", "aria-pressed": String(selected.has(id)), text: village.name });
+            button.addEventListener("click", () => {
+              selected.has(id) ? selected.delete(id) : selected.add(id);
+              button.setAttribute("aria-pressed", String(selected.has(id)));
+              updateHint();
+            });
+            return button;
+          });
+          return {
+            el: h("div", { class: "field" }, h("span", { text: meta.label }), h("div", { class: "picks" }, picks), hint),
+            read: () => account.villages.map((v) => String(v.villageId)).filter((id) => selected.has(id)),
+          };
+        }
+
+        if (meta.multi && Array.isArray(value)) {
+          const selected = new Set(value);
+          const picks = Object.entries(meta.multi).map(([option, label]) => {
+            const button = h("button", { class: "pick", type: "button", "aria-pressed": String(selected.has(option)), text: label });
+            button.addEventListener("click", () => {
+              selected.has(option) ? selected.delete(option) : selected.add(option);
+              button.setAttribute("aria-pressed", String(selected.has(option)));
+            });
+            return button;
+          });
+          return {
+            el: h("div", { class: "field" }, h("span", { text: meta.label }), h("div", { class: "picks" }, picks)),
+            read: () => Object.keys(meta.multi).filter((option) => selected.has(option)),
+          };
+        }
+
+        // Sayı dizisi (ör. demirci seviyeleri t1..t10).
+        if (Array.isArray(value) && value.length && value.every((v) => typeof v === "number")) {
+          const inputs = value.map((v, i) => {
+            const input = numberInput(v, { min: "0", step: "1" });
+            const label = meta.itemLabel ? meta.itemLabel(i, account) : `${i + 1}`;
+            return { input, el: h("label", { class: "field" }, h("span", { text: label }), input) };
+          });
+          return {
+            block: true,
+            el: subBlock(meta.label, h("div", { class: "grid-2" }, inputs.map((i) => i.el))),
+            read: () => inputs.map(({ input }, i) => readNumber(input, value[i])),
+          };
+        }
+
+        // İç içe nesne (ör. şifa merhemi, oranlar, gönderilecek kaynaklar).
+        if (isPlainObject(value) && Object.keys(value).length && Object.values(value).every(isPrimitive)) {
+          const form = buildObjectForm(value, account, key);
+          const children = [];
+          if (form.inputs.length) children.push(Object.values(value).every((v) => typeof v === "number") && form.inputs.length > 1 ? h("div", { class: "grid-2" }, form.inputs) : form.inputs);
+          if (form.toggles.length) children.push(form.toggles);
+          return { block: true, el: subBlock(meta.label, children, meta.hint), read: form.read };
+        }
+
+        if (type !== "string" && type !== "number") return null;
+
+        const options = meta.kind === "village" ? villageOptions(account) : typeof meta.options === "function" ? meta.options(account) : meta.options;
+        if (options && Object.keys(options).length) {
+          const select = selectEl(options, value);
+          return {
+            el: h("label", { class: "field" }, h("span", { text: meta.label }), select),
+            read: () => (type === "number" ? Number(select.value) : select.value),
+          };
+        }
+
+        if (meta.kind === "duration" && type === "number") {
+          const inHours = value >= 3600 && value % 3600 === 0;
+          const input = h("input", { class: "input", type: "number", inputMode: "decimal", min: "0", step: "any", value: String(inHours ? value / 3600 : +(value / 60).toFixed(2)) });
+          const unit = h("select", { class: "input" }, h("option", { value: "60", text: "dakika" }), h("option", { value: "3600", text: "saat" }));
+          unit.value = inHours ? "3600" : "60";
+          return {
+            el: h("label", { class: "field" }, h("span", { text: meta.label }), h("div", { class: "input-group" }, input, unit)),
+            read: () => {
+              const amount = Number(input.value);
+              return input.value !== "" && Number.isFinite(amount) ? Math.round(amount * Number(unit.value)) : value;
+            },
+          };
+        }
+
+        const input = h("input", {
+          class: "input",
+          type: type === "number" ? "number" : "text",
+          inputMode: type === "number" ? "decimal" : null,
+          step: type === "number" ? "any" : null,
+          placeholder: meta.placeholder,
+          value: String(value),
+        });
+        return {
+          el: h(
+            "label",
+            { class: "field" },
+            h("span", { text: meta.label }),
+            h("div", { class: "input-group" }, input, meta.unit && h("span", { class: "suffix", text: meta.unit })),
+          ),
+          read: () => (type !== "number" ? input.value : readNumber(input, value)),
+        };
+      }
+
+      // Bir nesnenin alanlarından form üretir. Gizli/desteklenmeyen alanlar olduğu gibi korunur.
+      function buildObjectForm(obj, account, scope = "", hidden = new Set()) {
+        const inputs = [];
+        const toggles = [];
+        const blocks = [];
+        const lists = [];
+        const readOnly = [];
+        const fields = [];
+        for (const [key, value] of Object.entries(obj)) {
+          const skip =
+            HIDDEN_FIELDS.has(key) || hidden.has(key) || value === null || (key === "instantFinishMinHours" && "instantFinishMinMinutes" in obj);
+          const field = skip ? null : buildField(key, value, account, scope);
+          if (field) {
+            fields.push({ key, initial: value, read: field.read });
+            (field.toggle ? toggles : LIST_EDITORS[key] && Array.isArray(value) ? lists : field.block ? blocks : inputs).push(field.el);
+          } else {
+            fields.push({ key, initial: value, read: () => value });
+            if (!skip && typeof value === "object" && Object.keys(value).length) {
+              readOnly.push(h("div", { class: "ro-row" }, h("span", { text: fieldMeta(key, scope).label }), h("span", { text: complexSummary(key, value) })));
+            }
+          }
+        }
+        return { inputs, toggles, blocks, lists, readOnly, fields, read: () => Object.fromEntries(fields.map((f) => [f.key, f.read()])) };
+      }
+
+      // Bina sırası kalemi: köy, bina (ırka göre), hedef seviye, kaçıncı bina.
+      function buildingItemForm(item, account) {
+        const village = selectEl(villageOptions(account), item.villageId ?? "");
+        // Bina listesi seçili köyün kendi kabilesine göre süzülür.
+        const options = Object.fromEntries(buildingsFor(forVillage(account, village.value)).map((b) => [b.type, b.name]));
+        const building = selectEl(options, item.buildingType);
+        const level = numberInput(item.targetLevel, { min: "1", max: "20", step: "1" });
+        const instance = numberInput(item.instance ?? 1, { min: "1", max: "10", step: "1" });
+        const instanceField = h("label", { class: "field" }, h("span", { text: "Kaçıncı bina" }), instance);
+        const sync = () => {
+          const b = BUILDINGS.find((x) => x.type === building.value);
+          instanceField.hidden = !(b && MULTI_INSTANCE_GIDS.has(b.gid));
+          level.max = String(b ? MAX_LEVELS[b.gid] || 20 : 20);
+        };
+        building.addEventListener("change", sync);
+        village.addEventListener("change", () => {
+          refillSelect(building, buildingsFor(forVillage(account, village.value)).map((b) => [b.type, b.name]), building.value);
+          sync();
+        });
+        sync();
+        return {
+          el: h(
+            "div",
+            { class: "item-form" },
+            h("label", { class: "field" }, h("span", { text: "Köy" }), village),
+            h("label", { class: "field" }, h("span", { text: "Bina" }), building),
+            h("div", { class: "grid-2" }, h("label", { class: "field" }, h("span", { text: "Hedef seviye" }), level), instanceField),
+          ),
+          read: () => {
+            const b = BUILDINGS.find((x) => x.type === building.value);
+            const maxLevel = b ? MAX_LEVELS[b.gid] || 20 : 20;
+            const next = {
+              ...item,
+              villageId: village.value || undefined,
+              buildingType: building.value,
+              name: b ? b.name : item.name,
+              targetLevel: Math.min(maxLevel, Math.max(1, Math.round(readNumber(level, item.targetLevel)))),
+            };
+            const n = Math.round(readNumber(instance, 1));
+            if (b && MULTI_INSTANCE_GIDS.has(b.gid) && n > 1) next.instance = Math.min(10, n);
+            else delete next.instance;
+            if (!next.villageId) delete next.villageId;
+            return next;
+          },
+        };
+      }
+
+      // Asker eğitimi kalemi: bina değişince asker listesi yenilenir.
+      function troopItemForm(item, account) {
+        const village = selectEl(villageOptions(account), item.villageId);
+        // Bina ve asker listesi seçili köyün kendi kabilesine göre.
+        const acc = () => forVillage(account, village.value);
+        let buildings = trainingBuildingsFor(acc());
+        const building = selectEl(Object.fromEntries(buildings.map((b) => [b.type, b.name])), item.buildingType);
+        const troop = h("select", { class: "input" });
+        const fillTroops = (keep) => {
+          const options = troopOptionsFor(acc(), building.value);
+          troop.replaceChildren(...options.map((o) => h("option", { value: String(o.n), text: o.name })));
+          if (keep && options.some((o) => o.n === item.troopNumber)) troop.value = String(item.troopNumber);
+        };
+        building.addEventListener("change", () => fillTroops(false));
+        village.addEventListener("change", () => {
+          buildings = trainingBuildingsFor(acc());
+          refillSelect(building, buildings.map((b) => [b.type, b.name]), building.value);
+          fillTroops(true);
+        });
+        fillTroops(true);
+        const target = numberInput(item.targetCount, { min: "0", step: "1" });
+        const perRun = numberInput(item.maxPerRun, { min: "0", step: "1" });
+        const reserve = numberInput(item.reserveResourcePercent, { min: "0", max: "100", step: "1" });
+        return {
+          el: h(
+            "div",
+            { class: "item-form" },
+            h("label", { class: "field" }, h("span", { text: "Köy" }), village),
+            h("div", { class: "grid-2" }, h("label", { class: "field" }, h("span", { text: "Bina" }), building), h("label", { class: "field" }, h("span", { text: "Asker" }), troop)),
+            h(
+              "div",
+              { class: "grid-2" },
+              h("label", { class: "field" }, h("span", { text: "Hedef sayı (0 = sınırsız)" }), target),
+              h("label", { class: "field" }, h("span", { text: "Tur başına en fazla (0 = sınırsız)" }), perRun),
+            ),
+            h("label", { class: "field" }, h("span", { text: "Kasada kalacak kaynak" }), h("div", { class: "input-group" }, reserve, h("span", { class: "suffix", text: "%" }))),
+          ),
+          read: () => {
+            const b = buildings.find((x) => x.type === building.value) || buildings[0];
+            const n = Number(troop.value) || item.troopNumber;
+            return {
+              ...item,
+              villageId: village.value,
+              buildingType: b.type,
+              gid: b.gid,
+              troopNumber: n,
+              troopName: troopName(acc(), n),
+              targetCount: Math.max(0, Math.round(readNumber(target, item.targetCount))),
+              maxPerRun: Math.max(0, Math.round(readNumber(perRun, item.maxPerRun))),
+              reserveResourcePercent: Math.min(100, Math.max(0, Math.round(readNumber(reserve, item.reserveResourcePercent)))),
+            };
+          },
+        };
+      }
+
+      // Ticaret rotası: genel form; kendi köyü hedefinde koordinat köyden alınır.
+      function routeItemForm(item, account) {
+        const form = buildObjectForm(item, account, "routes", new Set(["id", "stopAtMs"]));
+        return {
+          el: h("div", { class: "item-form" }, form.inputs, form.lists, form.blocks, form.toggles),
+          read: () => {
+            const next = form.read();
+            if (next.targetKind === "own" && next.targetVillageId) {
+              const v = (account.villages || []).find((x) => String(x.villageId) === String(next.targetVillageId));
+              if (v) {
+                next.targetX = v.x;
+                next.targetY = v.y;
+              }
+            }
+            return next;
+          },
+        };
+      }
+
+      const firstVillageId = (account) => String((account.villages || [])[0]?.villageId ?? "");
+
+      const LIST_EDITORS = {
+        buildingQueue: {
+          addLabel: "Bina ekle",
+          empty: "Sırada bina yok. En az bir bina ekle.",
+          summary: (item, account) => {
+            const village = item.villageId ? villageName(account, item.villageId) || "Köy" : "Tüm köyler";
+            return `${village} · ${item.name || item.buildingType} ${item.instance > 1 ? `#${item.instance} ` : ""}→ Sv. ${item.targetLevel}`;
+          },
+          form: buildingItemForm,
+          create: (account, items) => {
+            const last = items[items.length - 1];
+            const villageId = last?.villageId || firstVillageId(account) || undefined;
+            const list = buildingsFor(forVillage(account, villageId));
+            const b = list.find((x) => x.type === "main_building") || list[0];
+            return { id: uuid(), buildingType: b.type, name: b.name, targetLevel: 1, villageId };
+          },
+        },
+        queue: {
+          addLabel: "Asker ekle",
+          empty: "Eğitim sırası boş. En az bir asker ekle.",
+          summary: (item, account) => {
+            const b = TRAINING_BUILDINGS.find((x) => x.type === item.buildingType);
+            const target = item.targetCount ? ` · hedef ${item.targetCount}` : "";
+            return `${villageName(account, item.villageId) || "Köy"} · ${b ? b.name : item.buildingType} · ${troopName(forVillage(account, item.villageId), item.troopNumber)}${target}`;
+          },
+          form: troopItemForm,
+          create: (account, items) => {
+            const last = items[items.length - 1];
+            const villageId = last?.villageId || firstVillageId(account);
+            const b = trainingBuildingsFor(forVillage(account, villageId))[0];
+            const t = troopOptionsFor(forVillage(account, villageId), b.type)[0];
+            return {
+              id: uuid(),
+              villageId,
+              buildingType: b.type,
+              gid: b.gid,
+              troopNumber: t.n,
+              troopName: t.name,
+              reserveResourcePercent: 40,
+              targetCount: 0,
+              maxPerRun: 0,
+            };
+          },
+        },
+        routes: {
+          addLabel: "Rota ekle",
+          empty: "Henüz rota yok.",
+          hint: "Üstteki rota önceliklidir: aynı turda tüccarlar önce ona kullanılır.",
+          summary: (item, account) => {
+            const sources = (item.sourceVillageIds || []).map((id) => villageName(account, id) || id).join(", ") || "Çıkış seçilmedi";
+            const target = item.targetKind === "own" ? villageName(account, item.targetVillageId) || "Hedef köy" : `(${item.targetX}|${item.targetY})`;
+            return `${item.enabled === false ? "⏸ " : ""}${item.name ? `${item.name}: ` : ""}${sources} → ${target}`;
+          },
+          form: routeItemForm,
+          create: (account) => {
+            const villages = account.villages || [];
+            const source = villages[0];
+            const target = villages[1] || villages[0];
+            return {
+              ...structuredClone(ROUTE_TEMPLATE),
+              id: uuid(),
+              sourceVillageIds: source ? [String(source.villageId)] : [],
+              targetVillageId: target ? String(target.villageId) : undefined,
+              targetX: target ? target.x : 0,
+              targetY: target ? target.y : 0,
+            };
+          },
+        },
+      };
+
+      // Kaydetmeden önce panelde yakalanabilen eksikler (masaüstü yine de şemayla doğrular).
+      function validateConfig(type, config, villageOrder) {
+        if (type === "buildBuilding" && !(config.buildingQueue || []).length) return "İnşa sırasına en az bir bina ekle.";
+        if (type === "troopTraining" && !(config.queue || []).length) return "Eğitim sırasına en az bir asker ekle.";
+        if ("sourceVillageId" in config && (!config.sourceVillageId || config.sourceVillageId === "_")) return "Kaynak köy seç.";
+        if (type === "tradeRoute" && (config.routes || []).some((r) => !(r.sourceVillageIds || []).length)) return "Her rotada en az bir çıkış köyü seç.";
+        if (type === "npcTrade" && !villageOrder.length) return "NPC takası yapılacak en az bir köy seç.";
+        if (type === "npcTrade" && !config.cropTriggerEnabled && !config.overflowTriggerEnabled) return "En az bir tetikleyiciyi aç.";
+        return "";
+      }
+
+      function openTaskEditor(device, account, task, { isNew = false } = {}) {
+        const config = task.config || {};
+        const body = [];
+
+        // Köyler (görevin köy listesi). Kaynak köyü ayrı alan olan görevlerde gösterilmez.
+        const villages = account.villages || [];
+        const order = (task.villageOrder || []).map(String);
+        const selectedVillages = new Set(order);
+        const showVillages = villages.length && (!NO_VILLAGE_ORDER.has(task.type) || order.length);
+        if (showVillages) {
+          const picks = villages.map((village) => {
+            const id = String(village.villageId);
+            const button = h(
+              "button",
+              { class: "pick", type: "button", "aria-pressed": String(selectedVillages.has(id)) },
+              village.name,
+              h("small", { text: `(${village.x}|${village.y})` }),
+            );
+            button.addEventListener("click", () => {
+              selectedVillages.has(id) ? selectedVillages.delete(id) : selectedVillages.add(id);
+              button.setAttribute("aria-pressed", String(selectedVillages.has(id)));
+            });
+            return button;
+          });
+          body.push(
+            h(
+              "div",
+              null,
+              h("div", { class: "group-title", text: "Köyler" }),
+              h("div", { class: "picks" }, picks),
+              h("div", { class: "hint", text: VILLAGE_HINTS[task.type] || "Görev yalnızca seçili köylerde çalışır." }),
+            ),
+          );
+        }
+
+        const form = buildObjectForm(config, account);
+        body.push(...form.lists);
+        if (form.inputs.length) body.push(h("div", null, h("div", { class: "group-title", text: "Ayarlar" }), form.inputs));
+        if (form.toggles.length) body.push(h("div", null, h("div", { class: "group-title", text: "Seçenekler" }), form.toggles));
+        body.push(...form.blocks);
+        if (form.readOnly.length) {
+          body.push(
+            h(
+              "div",
+              null,
+              h("div", { class: "group-title", text: "Bilgisayardan düzenlenir" }),
+              form.readOnly,
+              h("div", { class: "hint", text: "Bu bölümler bilgisayardaki uygulamadan değiştirilir." }),
+            ),
+          );
+        }
+        if (!form.fields.length) body.push(h("div", { class: "hint", text: "Bu görevin ayarı yok; varsayılanlarla çalışır." }));
+
+        // Uzman modu: ham ayarlar. Yalnızca metin değiştirilirse kullanılır.
+        const initialJson = JSON.stringify(config, null, 2);
+        const textarea = h("textarea", { class: "input", spellcheck: false, autocapitalize: "none", value: initialJson });
+        body.push(
+          h(
+            "details",
+            null,
+            h("summary", { text: "Uzman modu" }),
+            h("div", { class: "hint", style: "margin-bottom:8px", text: "Ayarların ham hali. Emin değilsen dokunma; burada değişiklik yaparsan yukarıdaki alanlar yerine bu metin kaydedilir." }),
+            textarea,
+          ),
+        );
+
+        const nextVillageOrder = () =>
+          showVillages
+            ? order.filter((id) => selectedVillages.has(id)).concat(villages.map((v) => String(v.villageId)).filter((id) => selectedVillages.has(id) && !order.includes(id)))
+            : order;
+
+        const save = () => {
+          let nextConfig;
+          let configPatch = {};
+          if (textarea.value !== initialJson) {
+            try {
+              const parsed = JSON.parse(textarea.value || "{}");
+              if (!isPlainObject(parsed)) throw new Error("not_object");
+              nextConfig = parsed;
+              configPatch = parsed;
+            } catch {
+              return toast("Uzman modundaki metin geçerli değil. Düzelt ya da eski haline getir.", "error");
+            }
+          } else {
+            nextConfig = form.read();
+            for (const field of form.fields) {
+              const next = nextConfig[field.key];
+              if (JSON.stringify(next) !== JSON.stringify(field.initial)) configPatch[field.key] = next;
+            }
+          }
+          const villageOrder = nextVillageOrder();
+          const problem = validateConfig(task.type, { ...config, ...nextConfig }, villageOrder);
+          if (problem) return toast(problem, "error");
+
+          if (isNew) {
+            const newTask = { ...task, villageOrder, config: { ...config, ...nextConfig }, createdAt: Date.now() };
+            closeSheet();
+            sendCommand(device, "upsertTask", { task: newTask }, {
+              optimistic: () => {
+                const list = pending.added.get(account.id) || [];
+                pending.added.set(account.id, list.concat({ task: newTask, until: Date.now() + PENDING_MS }));
+              },
+              undo: () => pending.added.set(account.id, (pending.added.get(account.id) || []).filter((entry) => entry.task.id !== newTask.id)),
+              done: "Görev kapalı olarak eklendi. Hazır olduğunda anahtarını aç.",
+            });
+            return;
+          }
+
+          const payload = { taskId: task.id, configPatch };
+          const mark = { config: configPatch };
+          if (JSON.stringify(villageOrder) !== JSON.stringify(order)) {
+            payload.villageOrder = villageOrder;
+            mark.villageOrder = villageOrder;
+          }
+          if (!Object.keys(configPatch).length && !payload.villageOrder) {
+            closeSheet();
+            return toast("Değişiklik yapılmadı.");
+          }
+          closeSheet();
+          let undo;
+          sendCommand(device, "updateTaskConfig", payload, {
+            optimistic: () => (undo = markTask(task.id, mark)),
+            undo: () => undo?.(),
+            done: "Ayarlar kaydedildi. Bilgisayar birkaç saniye içinde uygular.",
+          });
+        };
+
+        const remove = () =>
+          openConfirm({
+            title: "Görev silinsin mi?",
+            text: `"${taskLabel(task.type)}" görevi ve ayarları bu hesaptan kalıcı olarak silinir.`,
+            confirmLabel: "Sil",
+            danger: true,
+            onConfirm: () => {
+              let undo;
+              sendCommand(device, "removeTask", { taskId: task.id }, {
+                optimistic: () => (undo = markTask(task.id, { removed: true })),
+                undo: () => undo?.(),
+                done: "Görev silindi.",
+              });
+            },
+          });
+
+        openSheet({
+          title: isNew ? `Yeni: ${taskLabel(task.type)}` : taskLabel(task.type),
+          subtitle: account.avatarName || account.username || "",
+          body,
+          footer: isNew
+            ? [h("button", { class: "btn ghost", text: "Vazgeç", onclick: () => closeSheet() }), h("button", { class: "btn grow", text: "Görevi ekle", onclick: save })]
+            : [h("button", { class: "btn danger-ghost", text: "Sil", onclick: remove }), h("button", { class: "btn grow", text: "Kaydet", onclick: save })],
+        });
+      }
+
+      // Yeni görev: varsayılan ayarlarla düzenleyici açılır, "Görevi ekle" ile kapalı olarak eklenir.
+      function newTaskDraft(account, type) {
+        const config = structuredClone(DEFAULT_CONFIGS[type] || {});
+        if ("sourceVillageId" in config) config.sourceVillageId = firstVillageId(account) || "_";
+        if (type === "travcoScan" && account.villages?.length) {
+          config.centerX = account.villages[0].x;
+          config.centerY = account.villages[0].y;
+        }
+        return { id: uuid(), accountId: account.id, type, isEnabled: false, villageOrder: [], config, createdAt: Date.now() };
+      }
+
+      function openAddTask(device, account) {
+        const body = ADD_TASKS.filter(([type]) => taskTypeVisible(type)).map(([type, description]) =>
+          h(
+            "button",
+            {
+              class: "option",
+              type: "button",
+              onclick: () => openTaskEditor(device, account, newTaskDraft(account, type), { isNew: true }),
+            },
+            h("div", { class: "info" }, h("strong", { text: taskLabel(type) }), h("small", { text: description })),
+            icon("plus"),
+          ),
+        );
+        body.push(h("div", { class: "hint", text: "TravcoTools ve Gettertools bağlantıları şifre gerektirdiği için güvenlik nedeniyle yalnızca bilgisayardaki uygulamadan eklenir." }));
+        openSheet({ title: "Görev ekle", subtitle: account.avatarName || account.username || "", body: h("div", { class: "stack" }, body) });
+      }
+
+      // ---------- Ekran ----------
+
+      function isExpanded(accountId, total) {
+        return accountId in state.expanded ? !!state.expanded[accountId] : total <= 2;
+      }
+
+      function renderTask(device, account, task) {
+        const label = taskLabel(task.type);
+        const chips = taskChips(account, task);
+        return h(
+          "div",
+          { class: `task ${task.isEnabled ? "" : "off"}` },
+          h(
+            "button",
+            { class: "task-main", type: "button", "aria-label": `${label} ayarları`, onclick: () => openTaskEditor(device, account, task) },
+            h("div", { class: "task-title" }, label, task.syncing && h("span", { class: "sync", text: "Uygulanıyor…" })),
+            chips.length ? h("div", { class: "chips" }, chips.map((text) => h("span", { class: "chip", text }))) : null,
+          ),
+          makeSwitch(task.isEnabled, `${label} görevini aç/kapat`, (enabled) => {
+            let undo;
+            sendCommand(device, "toggleTask", { taskId: task.id, enabled }, {
+              optimistic: () => (undo = markTask(task.id, { enabled })),
+              undo: () => undo?.(),
+              done: enabled ? "Görev açıldı." : "Görev kapatıldı.",
+            });
+          }),
+        );
+      }
+
+      function renderAccount(device, account, total) {
+        const name = account.avatarName || account.username || "Hesap";
+        const status = viewStatus(account);
+        const [statusLabel, statusTone] = STATUS[status];
+        const tasks = viewTasks(account);
+        const enabledCount = tasks.filter((task) => task.isEnabled).length;
+        const open = isExpanded(account.id, total);
+        const active = ACTIVE_STATUSES.has(status);
+
+        const head = h(
+          "button",
+          {
+            class: "account-head",
+            type: "button",
+            "aria-expanded": String(open),
+            onclick: () => {
+              state.expanded[account.id] = !open;
+              store.set("expanded", JSON.stringify(state.expanded));
+              render();
+            },
+          },
+          h("div", { class: "avatar", text: name.charAt(0).toUpperCase() }),
+          h("div", { class: "info" }, h("div", { class: "name", text: name }), h("div", { class: "server", text: serverName(account.serverUrl) })),
+          h("div", { class: "side" }, h("span", { class: `badge ${statusTone}`, text: statusLabel })),
+          h("span", { class: "chev" }, icon("chevron")),
+        );
+        const card = h("section", { class: `card ${open ? "open" : ""}` }, head);
+        if (!open) return card;
+
+        const facts = [
+          `${enabledCount}/${tasks.length} görev açık`,
+          NETWORK_LABELS[account.networkMode] || "",
+          account.ip && account.ip !== "-" ? `IP ${account.ip}` : "",
+          account.sleepModeEnabled ? "Uyku modu" : "",
+        ].filter(Boolean);
+
+        const power =
+          status === "stopping"
+            ? h("button", { class: "btn small ghost", disabled: true, text: "Durduruluyor…" })
+            : active
+              ? h("button", {
+                  class: "btn small danger-ghost",
+                  onclick: () => {
+                    let undo;
+                    sendCommand(device, "stopAccount", { accountId: account.id }, { optimistic: () => (undo = markAccount(account.id, "stopping")), undo: () => undo?.() });
+                  },
+                }, icon("stop"), "Durdur")
+              : h("button", {
+                  class: "btn small",
+                  onclick: () => {
+                    let undo;
+                    sendCommand(device, "startAccount", { accountId: account.id }, { optimistic: () => (undo = markAccount(account.id, "starting")), undo: () => undo?.() });
+                  },
+                }, icon("play"), "Başlat");
+
+        card.append(
+          h(
+            "div",
+            { class: "account-body" },
+            h("div", { class: "account-bar" }, h("div", { class: "chips" }, facts.map((text) => h("span", { class: "chip", text }))), power),
+            h("div", { class: "section-title" }, "Görevler"),
+            h(
+              "div",
+              { class: "tasks" },
+              tasks.length ? tasks.map((task) => renderTask(device, account, task)) : h("div", { class: "empty", text: "Bu hesapta henüz görev yok." }),
+            ),
+            h("button", { class: "btn ghost block", onclick: () => openAddTask(device, account) }, icon("plus"), "Görev ekle"),
+          ),
+        );
+        return card;
+      }
+
+      function renderDevice(device, index, count) {
+        const online = isOnline(device);
+        const accounts = device.accounts || [];
+        const wrap = h("section", { class: "device stack" });
+        wrap.append(
+          h(
+            "div",
+            { class: "device-head" },
+            h("div", { class: "ico" }, icon("monitor")),
+            h(
+              "div",
+              { class: "info" },
+              h("strong", { text: count > 1 ? `Bilgisayar ${index + 1}` : "Bilgisayarım" }),
+              h("div", { class: "meta", text: online ? `Sürüm ${device.appVersion || "?"} · ${timeAgo(device.lastSeenAt)} güncellendi` : `Son görülme: ${timeAgo(device.lastSeenAt)}` }),
+            ),
+            h("span", { class: `badge ${online ? "ok" : ""}`, text: online ? "Çevrimiçi" : "Çevrimdışı" }),
+          ),
+        );
+        if (!device.remoteControlEnabled) {
+          wrap.append(h("div", { class: "notice" }, icon("alert"), h("span", { text: "Bu bilgisayarda uzaktan kontrol kapalı. Komutların çalışması için uygulamada Ayarlar → Uzaktan kontrol'ü aç." })));
+        } else if (!online) {
+          wrap.append(h("div", { class: "notice" }, icon("alert"), h("span", { text: "Bilgisayara ulaşılamıyor. TravianBot açık ve internete bağlı olmalı; gösterilen bilgiler eski olabilir." })));
+        }
+        if (accounts.length > 1) {
+          wrap.append(
+            h(
+              "div",
+              { class: "device-actions" },
+              h("button", {
+                class: "btn ghost",
+                onclick: () => {
+                  const undos = [];
+                  sendCommand(device, "startAll", {}, {
+                    optimistic: () => accounts.forEach((a) => !ACTIVE_STATUSES.has(viewStatus(a)) && undos.push(markAccount(a.id, "starting"))),
+                    undo: () => undos.forEach((fn) => fn()),
+                  });
+                },
+              }, icon("play"), "Tümünü başlat"),
+              h("button", {
+                class: "btn danger-ghost",
+                onclick: () =>
+                  openConfirm({
+                    title: "Tüm hesaplar durdurulsun mu?",
+                    text: "Bu bilgisayarda çalışan bütün hesaplar durdurulur.",
+                    confirmLabel: "Tümünü durdur",
+                    danger: true,
+                    onConfirm: () => {
+                      const undos = [];
+                      sendCommand(device, "stopAll", {}, {
+                        optimistic: () => accounts.forEach((a) => ACTIVE_STATUSES.has(viewStatus(a)) && undos.push(markAccount(a.id, "stopping"))),
+                        undo: () => undos.forEach((fn) => fn()),
+                      });
+                    },
+                  }),
+              }, icon("stop"), "Tümünü durdur"),
+            ),
+          );
+        }
+        if (!accounts.length) wrap.append(h("div", { class: "card empty", text: "Bu bilgisayarda henüz hesap eklenmemiş." }));
+        for (const account of accounts) wrap.append(renderAccount(device, account, accounts.length));
+        return wrap;
+      }
+
+      function renderWelcome() {
+        return h(
+          "div",
+          { class: "card welcome" },
+          h("h2", { text: "Bilgisayarını eşleştir" }),
+          h("p", { text: "Bu telefona bağlı bir bilgisayar yok." }),
+          h(
+            "ol",
+            { class: "steps" },
+            h("li", null, h("span", { text: "Bilgisayarda TravianBot'u aç ve Ayarlar'a gir." })),
+            h("li", null, h("span", { text: "Uzaktan kontrolü aç, \"QR oluştur\"a bas." })),
+            h("li", null, h("span", { text: "QR kodunu bu telefonun kamerasıyla okut." })),
+          ),
+          h("button", { class: "btn ghost block", text: "Tekrar kontrol et", onclick: () => refreshDevices({ manual: true }) }),
+        );
+      }
+
+      function render() {
+        const signedIn = !!state.refreshToken;
+        $("loginView").hidden = signedIn;
+        $("appView").hidden = !signedIn;
+        $("refreshButton").hidden = !signedIn;
+        $("logoutButton").hidden = !signedIn;
+        $("sessionLabel").textContent = signedIn ? state.email : "Uzaktan kontrol";
+        if (!signedIn) return;
+
+        const root = $("deviceList");
+        if (!state.loaded) {
+          root.replaceChildren(h("div", { class: "stack" }, h("div", { class: "skeleton" }), h("div", { class: "skeleton" })));
+        } else if (!state.devices.length) {
+          root.replaceChildren(renderWelcome());
+        } else {
+          root.replaceChildren(...state.devices.map((device, index) => renderDevice(device, index, state.devices.length)));
+        }
+      }
+
+      // ---------- Başlangıç ----------
+
+      $("refreshButton").append(icon("refresh"));
+      $("logoutButton").append(icon("logout"));
+      $("loginButton").addEventListener("click", signIn);
+      for (const id of ["emailInput", "passwordInput"]) {
+        $(id).addEventListener("keydown", (event) => {
+          if (event.key === "Enter") signIn();
+        });
+      }
+      $("refreshButton").addEventListener("click", () => refreshDevices({ manual: true }));
+      $("logoutButton").addEventListener("click", () =>
+        openConfirm({ title: "Çıkış yapılsın mı?", text: "Bu telefondaki oturum kapatılır. Eşleştirme silinmez.", confirmLabel: "Çıkış yap", onConfirm: signOut }),
+      );
+
+      // Sayfa görünürken durumu kendiliğinden tazele.
+      setInterval(() => {
+        if (document.visibilityState === "visible") refreshDevices();
+      }, REFRESH_MS);
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible") refreshDevices();
+      });
+
+      render();
+      (async () => {
+        if (TELEGRAM_INIT_DATA && (!state.refreshToken || !store.get("telegramPairedAt"))) {
+          try {
+            await telegramSignIn();
+          } catch (error) {
+            toast(error.message, "error");
+          }
+          render();
+        }
+        await refreshDevices();
+        // Telegram'da cihaz görünmüyorsa (eşleştirmeden sonra yeni bilgisayar eklenmiş olabilir) bir kez yeniden eşleştir.
+        if (TELEGRAM_INIT_DATA && state.loaded && !state.devices.length) {
+          try {
+            await telegramSignIn();
+            await refreshDevices();
+          } catch {}
+        }
+      })();
+    </script>
+  </body>
+</html>
