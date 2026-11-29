@@ -442,7 +442,7 @@
       ];
 
       // 2. Köy Planı şimdilik inaktif: yalnızca bu hesaplar görür (shared/types.ts ile aynı liste).
-      const SETTLEMENT_PLANNER_ALLOWED_EMAILS = new Set(["elmatadordelmar35@gmail.com", "yunusemreolgun.yeo@gmail.com", "alperen.bayirol@gmail.com"]);
+      const SETTLEMENT_PLANNER_ALLOWED_EMAILS = new Set(["elmatadordelmar35@gmail.com", "travianbot.destek@gmail.com", "alperen.bayirol@gmail.com"]);
       function taskTypeVisible(type) {
         if (type !== "settlementPlanner") return true;
         return SETTLEMENT_PLANNER_ALLOWED_EMAILS.has(String(state.email || "").trim().toLowerCase());
